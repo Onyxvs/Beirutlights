@@ -2,7 +2,7 @@
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersions
 @{
     string Versioned(string path) => FileVersions.AddFileVersionToPath(Context.Request.PathBase, path);
-    ViewData["Theme"] = "dark";
+    ViewData["Theme"] = "light";
     ViewData["BodyClass"] = "page-home";
     var brand = BrandAccessor.Value;
     var hero = Model.Hero;
@@ -89,7 +89,7 @@
 }
 
 @* ───────────── Hero · the brand's promotional video ───────────── *@
-<section class="promo" id="top" aria-labelledby="hero-title" data-header-theme="dark" style="@promo.Palette.CssVars">
+<section class="promo" id="top" aria-labelledby="hero-title" data-header-theme="light" style="@promo.Palette.CssVars">
     <div class="promo__stage" data-pointer-stage>
         <div class="env" aria-hidden="true">
             <div class="env__sky"></div>
@@ -149,7 +149,7 @@
 </section>
 
 @* ───────────── Scenes 1 + 2 · Spotlight → the product comes to life ───────────── *@
-<section class="cinema" id="spotlight" aria-labelledby="spotlight-title" data-scene="cinema" data-header-theme="dark"
+<section class="cinema" id="spotlight" aria-labelledby="spotlight-title" data-scene="cinema" data-header-theme="light"
          style="--glow: @(hero?.Art.GlowHex ?? "#ffe2b0"); @heroPalette.CssVars"
          data-palette-to="@SceneArt.HeroCloseUp.CssVars">
     <div class="cinema__stage" data-pointer-stage>
@@ -237,7 +237,7 @@
 @* ───────────── Scene 3 · Product transformation ───────────── *@
 @if (Model.Transformation.Count > 0)
 {
-    <section class="morph" id="transform" aria-labelledby="morph-title" data-scene="morph" data-header-theme="dark"
+    <section class="morph" id="transform" aria-labelledby="morph-title" data-scene="morph" data-header-theme="light"
              style="--glow: @Model.Transformation[0].Art.GlowHex; @Model.Transformation[0].Art.Palette.CssVars">
         <div class="morph__stage" data-morph-stage data-pointer-stage>
             <div class="env env--morph" aria-hidden="true">
@@ -371,7 +371,7 @@
 @* ───────────── Scene 6 · Real environments ───────────── *@
 @if (Model.EnvironmentProduct is { } envProduct && Model.Environments.Count > 0)
 {
-    <section class="spaces" id="spaces" aria-labelledby="spaces-title" data-scene="spaces" data-header-theme="dark"
+    <section class="spaces" id="spaces" aria-labelledby="spaces-title" data-scene="spaces" data-header-theme="light"
              style="@Model.Environments[0].Palette.CssVars">
         <div class="spaces__stage" data-spaces-stage>
             <div class="env" aria-hidden="true">
@@ -488,7 +488,7 @@
 </section>
 
 @* ───────────── Scene 8 · Final call to action ───────────── *@
-<section class="finale" id="contact-cta" aria-labelledby="finale-title" data-scene="finale" data-header-theme="dark" data-pointer-stage
+<section class="finale" id="contact-cta" aria-labelledby="finale-title" data-scene="finale" data-header-theme="light" data-pointer-stage
          style="--glow: #fff0d6; @SceneArt.Finale.CssVars">
     <div class="env" aria-hidden="true">
         <div class="env__sky"></div>

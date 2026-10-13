@@ -1,10 +1,10 @@
 @{
     var brand = BrandAccessor.Value;
 }
-<footer class="site-footer" data-header-theme="dark">
+<footer class="site-footer" data-header-theme="light">
     <div class="site-footer__inner">
         <div class="site-footer__brand">
-            <img src="~/images/brand/logo-white-320.webp" width="320" height="95" alt="@brand.NameAr – @brand.NameEn" loading="lazy" />
+            <img src="~/images/brand/logo-navy-320.webp" width="320" height="122" alt="@brand.NameAr – @brand.NameEn" loading="lazy" />
             <p>@brand.LegalNameAr</p>
             <ul class="social">
                 @if (!string.IsNullOrEmpty(brand.FacebookUrl))

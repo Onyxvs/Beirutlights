@@ -34,8 +34,8 @@
     .promo__video { object-position: 50% 50%; }
     .promo__scrim {
         background:
-            linear-gradient(180deg, var(--b1, #0b2c4d) 0%, transparent 16%, transparent 64%,
-                color-mix(in srgb, var(--b1, #0b2c4d) 75%, transparent) 86%, var(--b1, #0b2c4d) 100%);
+            linear-gradient(180deg, var(--b1, #fffefc) 0%, transparent 14%, transparent 66%,
+                color-mix(in srgb, var(--b1, #fffefc) 75%, transparent) 87%, var(--b1, #fffefc) 100%);
     }
     .promo__toggle { inset-inline-end: 12px; top: 12px; bottom: auto; width: 40px; height: 40px; }
     .promo__head,
@@ -44,7 +44,7 @@
     .promo__actions .cta-row { justify-content: center; }
     .promo .scroll-cue { display: none; }
     /* the band's lower edge fades into a solid base, so the sky starts from the same colour */
-    .promo .env__sky { background: linear-gradient(180deg, var(--b1, #0b2c4d) 0%, var(--b1, #0b2c4d) 45%, var(--b2, #2a1458) 100%); }
+    .promo .env__sky { background: linear-gradient(180deg, var(--b1, #fffefc) 0%, var(--b1, #fffefc) 45%, var(--b2, #fff8f1) 100%); }
 }
 @media (max-width: 767px) {
     .promo { --band-top: var(--header-h); }
@@ -72,8 +72,8 @@
         justify-content: space-between;
         gap: 32px;
         padding: 32px var(--gutter) calc(32px + env(safe-area-inset-bottom));
-        background: var(--night);
-        color: var(--text-on-dark);
+        background: var(--paper);
+        color: var(--text-on-light);
         overflow-y: auto;
         visibility: hidden;
         opacity: 0;
@@ -86,29 +86,26 @@
         transform: none;
         transition: opacity .35s var(--ease), transform .45s var(--ease-out);
     }
-    .js .site-header.is-open { --hdr-fg: var(--text-on-dark); --hdr-bg: var(--night); --hdr-line: var(--line-on-dark); }
-    .js .site-header.is-open .brand-mark__logo--light { display: block; }
-    .js .site-header.is-open .brand-mark__logo--dark { display: none; }
+    .js .site-header.is-open { --hdr-fg: var(--text-on-light); --hdr-bg: var(--paper); --hdr-line: var(--line-on-light); }
     .js .site-nav__list { flex-direction: column; gap: 4px; }
     .js .site-nav__link {
         display: block;
         padding: 14px 0;
         font-family: var(--font-display);
         font-size: 1.7rem;
-        border-bottom: 1px solid var(--line-on-dark);
+        border-bottom: 1px solid var(--line-on-light);
         opacity: 1;
     }
     .js .site-nav__link::after { display: none; }
-    .js .site-nav__link[aria-current="page"] { color: var(--accent); }
-    .js .site-nav__contact { display: grid; gap: 12px; color: var(--muted-on-dark); }
+    .js .site-nav__link[aria-current="page"] { color: var(--accent-text); }
+    .js .site-nav__contact { display: grid; gap: 12px; color: var(--muted-on-light); }
     .js .site-nav__contact a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-    .js .site-nav__contact .icon { color: var(--accent); }
+    .js .site-nav__contact .icon { color: var(--accent-deep); }
 
     /* No-JS fallback: nav wraps under the logo, header scrolls with the page */
     html:not(.js) .site-header { position: relative; background: var(--paper); }
     html:not(.js) .site-header__bar { flex-wrap: wrap; height: auto; padding-block: 12px; }
     html:not(.js) .site-nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; }
-    html:not(.js) .page-home .site-header { background: var(--night); }
 
     .product-layout { grid-template-columns: 1fr; }
     .gallery { position: relative; top: 0; }

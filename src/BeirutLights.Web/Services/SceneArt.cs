@@ -9,8 +9,8 @@ public sealed record SceneImage(string BasePath, int[] Widths, int Width, int He
 }
 
 /// <summary>
-/// Scene colours sampled from a product's real packaging: a two-stop background (Base1 → Base2) and four
-/// ambient glow colours. Emitted as CSS custom properties so the scroll timeline can tween between scenes.
+/// Scene colours keyed to a product's packaging: a light two-stop pastel wash (Base1 → Base2) and four
+/// mid-pastel ambient glow colours. Emitted as CSS custom properties so the scroll timeline can tween between scenes.
 /// </summary>
 public sealed record Palette(string Base1, string Base2, string C1, string C2, string C3, string C4)
 {
@@ -49,7 +49,7 @@ public static class SceneArt
     public static readonly SceneBeat Hero = new(
         1798,
         Pack("araqa-180-open", 1400, 1176),
-        "#ffe2b0",
+        "#ffd27a",
         "ذهبي دافئ",
         [
             "مقاس كبير ١٨ × ١٩ سم",
@@ -57,7 +57,7 @@ public static class SceneArt
             "معقمة بتقنية الأشعة فوق البنفسجية",
             "١٠ باكيتات · ١٨٠ منديلًا في كل باكيت"
         ],
-        new("#2a1458", "#0f1f57", "#ff8a5c", "#22d3ee", "#ff5fa2", "#fcd34d"));
+        new("#fff8f1", "#fff5cc", "#ffd98a", "#a6eef5", "#ffc4d6", "#ffe7a3"));
 
     /// <summary>
     /// Homepage hero video. It features Master and فيروز packs; فيروز – 500 (ID 1209) is the clearly
@@ -72,13 +72,13 @@ public static class SceneArt
         "/video/beirut-lights-promo-poster-1280.webp",
         "/video/beirut-lights-promo-poster-854.webp",
         1280, 720, 1209,
-        new("#0b2c4d", "#2a1458", "#14b8b8", "#ff8a7a", "#a463f0", "#fb923c"));
+        new("#fffefc", "#fff8f1", "#9fe8e0", "#ffc9bc", "#d9ccff", "#a6eef5"));
 
     /// <summary>Close-up colours the hero shifts into while scrolling (warmer, matching the gold packaging).</summary>
-    public static readonly Palette HeroCloseUp = new("#3a1250", "#1a1660", "#fcd34d", "#ff7a6b", "#a78bfa", "#2dd4bf");
+    public static readonly Palette HeroCloseUp = new("#fff5cc", "#ffe4dd", "#ffd27a", "#ffb9a8", "#d8c8ff", "#9ee8da");
 
     /// <summary>Finale colours.</summary>
-    public static readonly Palette Finale = new("#1d1460", "#3b0f4f", "#ff5fa2", "#fcd34d", "#22d3ee", "#a78bfa");
+    public static readonly Palette Finale = new("#ddf8f0", "#fffefc", "#a3eadf", "#ffc9d8", "#a6e4f7", "#ffe59e");
 
     /// <summary>
     /// Real catalog packshots floating around the hero at two depths (the far ones are pre-blurred).
@@ -102,18 +102,18 @@ public static class SceneArt
     /// <summary>The transformation sequence that follows the hero.</summary>
     public static readonly IReadOnlyList<SceneBeat> Transformation =
     [
-        new(1210, Pack("beirut-500-open", 1400, 1439), "#bdf3ff", "أزرق بيروت",
+        new(1210, Pack("beirut-500-open", 1400, 1439), "#9cdcff", "أزرق بيروت",
             ["ثلاث طبقات متكاملة", "٥٠٠ منديل في العبوة الواحدة"],
-            new("#06325e", "#0a5a7d", "#22d3ee", "#60a5fa", "#2dd4bf", "#ff7a6b")),
-        new(510, Pack("freez-500-open", 1400, 1299), "#ffd0c8", "قرمزي",
+            new("#e6f2ff", "#ddf8ff", "#9ed8ff", "#a6eef5", "#9fe5d6", "#ffc9bc")),
+        new(510, Pack("freez-500-open", 1400, 1299), "#ffb4aa", "قرمزي",
             ["مناديل فردية بمقاس ٢٠ × ١٩ سم", "٥٠٠ منديل · ١٠ عبوات"],
-            new("#4a0d2e", "#6b1a2a", "#ff5d73", "#fb923c", "#f472b6", "#fcd34d")),
-        new(1208, Pack("montrosa-500-open", 1400, 1373), "#ffd6ea", "وردي",
+            new("#fff0f5", "#ffe4dd", "#ffb3b3", "#ffc8a6", "#ffb8d5", "#ffe59e")),
+        new(1208, Pack("montrosa-500-open", 1400, 1373), "#ffbedd", "وردي",
             ["مقاس كبير ٢١ × ١٩ سم", "٥٠٠ منديل · ١٠ عبوات"],
-            new("#4b1048", "#2c1a5c", "#f472b6", "#fda4af", "#fcd34d", "#a78bfa")),
-        new(72, Pack("masaya-600-open", 1400, 1299), "#e4d8ff", "بنفسجي ناعم",
+            new("#fff0f5", "#f0e9ff", "#ffb8d8", "#ffd0da", "#ffe4a0", "#d4c4ff")),
+        new(72, Pack("masaya-600-open", 1400, 1299), "#d2c2ff", "بنفسجي ناعم",
             ["مقاس ١٨ × ١٩ سم", "٦٠٠ منديل في العبوة الواحدة"],
-            new("#24145c", "#3d1166", "#a78bfa", "#22d3ee", "#f472b6", "#60a5fa"))
+            new("#e6f2ff", "#f0e9ff", "#cdb9ff", "#a9e6f7", "#ffc2dc", "#b5d2ff"))
     ];
 
     /// <summary>Category compositions, keyed by the WooCommerce category slug. Blurbs are the live homepage copy.</summary>
@@ -138,16 +138,16 @@ public static class SceneArt
     [
         new(new("/images/env/hanging-in-use", [720, 1080], 1080, 1350), "في متناول اليد",
             "يأتي مع ٣ علاقات لتسهيل تعليقه في أي مكان.", "يد تسحب منديلًا من عبوة ماستر المعلقة على جدار أبيض",
-            new("#062f4a", "#0b4f63", "#22d3ee", "#2dd4bf", "#60a5fa", "#fb923c")),
+            new("#ddf8f0", "#ddf8ff", "#9fe5d6", "#a6eef5", "#b5d8ff", "#ffd0b8")),
         new(new("/images/env/hanging-kitchen", [720, 1080], 1080, 1350), "المطبخ",
             "قريب من سطح العمل، جاهز في كل لحظة.", "عبوة ماستر المعلقة في مطبخ خشبي حديث",
-            new("#40200c", "#5a2a14", "#fb923c", "#fcd34d", "#ff7a6b", "#2dd4bf")),
+            new("#fff8f1", "#fff5cc", "#ffd0a0", "#ffe29a", "#ffbfb0", "#a8e8dc")),
         new(new("/images/env/hanging-office", [720, 1080], 1080, 1350), "المكتب",
             "مثالي للاستخدام المنزلي أو المكتبي.", "عبوة ماستر المعلقة على رف مكتب بإضاءة دافئة",
-            new("#2e1a10", "#40163d", "#ffb36b", "#ff7a6b", "#a78bfa", "#fcd34d")),
+            new("#fff8f1", "#ffe4dd", "#ffd1a6", "#ffc0b5", "#d6c8ff", "#ffe59e")),
         new(new("/images/env/hanging-bathroom", [720, 1080], 1080, 1350), "الحمّام",
             "نظافة وراحة في كل مرة.", "عبوة ماستر المعلقة على جدار حمّام بتشطيبات رمادية",
-            new("#0c2a44", "#1d1d5a", "#60a5fa", "#22d3ee", "#a78bfa", "#2dd4bf"))
+            new("#e6f2ff", "#f0e9ff", "#b5d2ff", "#a9e6f7", "#d4c6ff", "#a8ebdd"))
     ];
 
     public static CategoryArt? ForCategory(string slug) =>

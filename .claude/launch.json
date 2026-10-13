@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "beirutlights-web",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/BeirutLights.Web", "--launch-profile", "http"],
+      "port": 5202
+    },
+    {
+      "name": "beirutlights-web-alt",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/BeirutLights.Web", "--no-launch-profile", "--urls", "http://localhost:5212", "--environment", "Development"],
+      "port": 5212
+    }
+  ]
+}
