@@ -1,0 +1,85 @@
+@model ShopViewModel
+@{
+    ViewData["BodyClass"] = "page-shop";
+    var title = Model.ActiveCategory?.Name ?? "المنتجات";
+    var baseUrl = Model.ActiveCategory is null ? SiteUrls.Shop : SiteUrls.Category(Model.ActiveCategory);
+}
+
+<section class="page-hero page-hero--shop" data-header-theme="light">
+    <div class="page-hero__glow" aria-hidden="true"></div>
+    <nav class="breadcrumbs" aria-label="مسار التنقل">
+        <ol>
+            <li><a href="/">الرئيسية</a></li>
+            @if (Model.ActiveCategory is not null)
+            {
+                <li><a href="@SiteUrls.Shop">المنتجات</a></li>
+                <li aria-current="page">@title</li>
+            }
+            else
+            {
+                <li aria-current="page">المنتجات</li>
+            }
+        </ol>
+    </nav>
+    <h1 class="display display--sm">@title</h1>
+    <p class="page-hero__lead">
+        @(Model.ActiveCategory?.Description ?? "مناديل فائقة الجودة وناعمة للغاية للرفاهية اليومية")
+    </p>
+</section>
+
+<section class="shop" aria-labelledby="shop-list-title" data-header-theme="light">
+    <h2 id="shop-list-title" class="visually-hidden">قائمة المنتجات</h2>
+    <div class="shop-toolbar">
+        <nav class="chips" aria-label="الفئات">
+            <a class="chip" href="@SiteUrls.Shop" aria-current="@(Model.ActiveCategory is null ? "page" : null)">الكل</a>
+            @foreach (var c in Model.Categories)
+            {
+                <a class="chip" href="@SiteUrls.Category(c)" aria-current="@(Model.ActiveCategory?.Id == c.Id ? "page" : null)">
+                    @c.Name <span class="chip__count">@ArabicText.Digits(c.Count)</span>
+                </a>
+            }
+        </nav>
+
+        <form class="shop-filter" id="search" action="@baseUrl" method="get" role="search">
+            <label class="visually-hidden" for="shop-q">ابحث في @title</label>
+            <input id="shop-q" type="search" name="s" value="@Model.Query" placeholder="ابحث في @title…" />
+            <label class="visually-hidden" for="shop-sort">ترتيب المنتجات</label>
+            <select id="shop-sort" name="orderby" data-autosubmit>
+                @foreach (var (key, label) in ShopController.SortOptions)
+                {
+                    <option value="@key" selected="@(key == Model.Sort)">@label</option>
+                }
+            </select>
+            <button class="btn btn--small" type="submit">تطبيق</button>
+        </form>
+    </div>
+
+    <p class="shop__count" role="status">
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <text>@ArabicText.ProductCount(Model.Products.Count) لـ “@Model.Query” · <a href="@baseUrl">مسح البحث</a></text>
+        }
+        else
+        {
+            <text>عرض @ArabicText.ProductCount(Model.Products.Count)</text>
+        }
+    </p>
+
+    @if (Model.Products.Count == 0)
+    {
+        <div class="empty-state">
+            <h2 class="h3">لا توجد منتجات مطابقة</h2>
+            <p>جرّب كلمة بحث أخرى أو تصفّح كل المنتجات.</p>
+            <a class="btn" href="@SiteUrls.Shop">كل المنتجات</a>
+        </div>
+    }
+    else
+    {
+        <div class="product-grid">
+            @for (var i = 0; i < Model.Products.Count; i++)
+            {
+                <partial name="_ProductCard" model="Model.Products[i]" view-data='new ViewDataDictionary(ViewData) { ["Eager"] = i < 4 }' />
+            }
+        </div>
+    }
+</section>

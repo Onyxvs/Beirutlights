@@ -1,0 +1,516 @@
+@model HomeViewModel
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersions
+@{
+    string Versioned(string path) => FileVersions.AddFileVersionToPath(Context.Request.PathBase, path);
+    ViewData["Theme"] = "dark";
+    ViewData["BodyClass"] = "page-home";
+    var brand = BrandAccessor.Value;
+    var hero = Model.Hero;
+    var heroImg = hero?.Art.Image;
+    const string heroSizes = "(max-width: 767px) 92vw, (max-width: 1199px) 62vw, 46vw";
+    const string morphSizes = "(max-width: 767px) 86vw, (max-width: 1199px) 52vw, 40vw";
+    var heroPalette = hero?.Art.Palette ?? SceneArt.Hero.Palette;
+    var promo = SceneArt.Promo;
+    var promoProduct = Model.PromoProduct;
+    const string promoSizes = "100vw";
+}
+@functions {
+    // Colour mesh: four packaging-coloured light blobs (pointer-parallax layer) + a soft paper-fibre texture.
+    void Mesh(string depth = "0.55")
+    {
+        <div class="env__layer" data-depth="@depth">
+            <div class="env__mesh" data-mesh>
+                <span class="blob blob--1"></span><span class="blob blob--2"></span><span class="blob blob--3"></span><span class="blob blob--4"></span>
+            </div>
+        </div>
+        <div class="env__paper"></div>
+    }
+
+    // Real catalog packshots floating at two depths; far ones are pre-blurred images (no CSS filter).
+    void Floaters(IReadOnlyList<Floater> floaters, string scene)
+    {
+        <div class="floaters floaters--@scene" data-floaters>
+            @foreach (var f in floaters)
+            {
+                <div class="env__layer" data-depth="@(f.Far ? "0.35" : "1.15")">
+                    <div class="floater floater--@f.Slot @(f.Far ? "floater--far" : "floater--near")" data-floater data-far="@(f.Far ? "1" : "0")">
+                        <img src="@f.Src" width="@f.Width" height="@f.Height" alt="" loading="lazy" fetchpriority="low" decoding="async" />
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@section Head {
+    @* Opt into the cinematic layout before first paint (removed again by lighting-scroll.js if GSAP is unavailable). *@
+    <script>
+        (function (root) {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            root.classList.add('motion');
+            // Failsafe: if the scroll script never starts (blocked or failed), fall back to the static layout.
+            setTimeout(function () { if (!window.__blScroll) root.classList.remove('motion'); }, 6000);
+        })(document.documentElement);
+    </script>
+    @* No image preload: the video poster <img fetchpriority="high"> sits near the top of the HTML, and a
+       preload measurably competed with the render-blocking CSS on simulated mobile. *@
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/lighting-hero.css" asp-append-version="true" />
+    @* Idle loops only — not needed for first paint, so it loads without blocking render. *@
+    <link rel="stylesheet" href="~/css/lighting-animations.css" asp-append-version="true" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="~/css/lighting-animations.css" asp-append-version="true" /></noscript>
+}
+@section Scripts {
+    @* Animation scripts are injected after the first frame has painted (in order), so they never delay first paint. *@
+    <script>
+        (function (srcs) {
+            function load() {
+                srcs.forEach(function (src) {
+                    var el = document.createElement('script');
+                    el.src = src;
+                    el.async = false; // preserve execution order: gsap → ScrollTrigger → scenes
+                    document.body.appendChild(el);
+                });
+            }
+            // After the first frame — or after a short timeout, since background tabs pause rAF.
+            var started = false;
+            function start() { if (!started) { started = true; load(); } }
+            requestAnimationFrame(function () { setTimeout(start, 0); });
+            setTimeout(start, 300);
+        })([
+            '@Versioned("/lib/gsap/gsap.min.js")',
+            '@Versioned("/lib/gsap/ScrollTrigger.min.js")',
+            '@Versioned("/js/lighting-interactions.js")',
+            '@Versioned("/js/lighting-scroll.js")'
+        ]);
+    </script>
+    <script src="~/js/promo-video.js" asp-append-version="true" defer></script>
+}
+
+@* ───────────── Hero · the brand's promotional video ───────────── *@
+<section class="promo" id="top" aria-labelledby="hero-title" data-header-theme="dark" style="@promo.Palette.CssVars">
+    <div class="promo__stage" data-pointer-stage>
+        <div class="env" aria-hidden="true">
+            <div class="env__sky"></div>
+            @{ Mesh("0.4"); }
+        </div>
+
+        @* Background video: full-bleed behind the copy on landscape screens, a full-width band that fades
+           into the section colour on phones and portrait tablets (a full-screen crop would hide the packs). *@
+        <div class="promo__bg" data-promo>
+            <div class="promo__media" data-depth="0.25">
+                @* The poster is a real <img> so it can be responsive and prioritised; the video loads after the page (promo-video.js). *@
+                <img class="promo__poster" src="@promo.Poster" srcset="@promo.MobilePoster 854w, @promo.Poster 1280w, @promo.LargePoster 1920w" sizes="@promoSizes"
+                     width="@promo.Width" height="@promo.Height" alt="" fetchpriority="high" decoding="async" />
+                <video class="promo__video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none"
+                       width="@promo.Width" height="@promo.Height" aria-hidden="true" tabindex="-1"
+                       data-promo-video data-src-hd="@promo.HdSrc" data-src="@promo.Src" data-src-mobile="@promo.MobileSrc"></video>
+            </div>
+            <div class="promo__scrim" aria-hidden="true"></div>
+            <button class="promo__toggle" type="button" data-promo-toggle hidden
+                    aria-label="إيقاف الفيديو مؤقتًا" data-label-pause="إيقاف الفيديو مؤقتًا" data-label-play="تشغيل الفيديو">
+                <svg class="icon icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                <svg class="icon icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6L18 12z" fill="currentColor" /></svg>
+            </button>
+        </div>
+
+        <div class="promo__head">
+            <h1 id="hero-title" class="display display--md">نعومةٌ <em>يحملها</em> الضوء</h1>
+            <p class="lead">مناديل ورقية فاخرة بنعومة فائقة وامتصاص فعّال، من شركة أردنية بخبرة تمتد لأكثر من ٢٠ عامًا في صناعة المناديل.</p>
+        </div>
+
+        <div class="promo__actions">
+            <div class="cta-row">
+                <a class="btn" href="@SiteUrls.Shop">تسوّق الآن</a>
+                <a class="btn btn--ghost" href="#collection">اكتشف المجموعة</a>
+            </div>
+            @if (promoProduct is not null)
+            {
+                <div class="promo-pick">
+                    <span class="promo-pick__tag">في الفيديو</span>
+                    <a class="promo-pick__name" href="@SiteUrls.Product(promoProduct)">@promoProduct.Name</a>
+                    <span class="price">@promoProduct.Price.Display</span>
+                    @if (promoProduct.InStock && promoProduct.IsPurchasable)
+                    {
+                        <a class="promo-pick__cart" href="@Store.AddToCart(promoProduct.Id)" rel="nofollow" aria-label="إضافة @promoProduct.Name إلى السلة">
+                            <svg class="icon"><use href="#i-bag" /></svg>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <a class="scroll-cue" href="#spotlight" aria-label="مرّر للاكتشاف: انتقل إلى العراقة عن قرب">
+            <span>مرّر للاكتشاف</span>
+            <span class="scroll-cue__line" aria-hidden="true"></span>
+        </a>
+    </div>
+</section>
+
+@* ───────────── Scenes 1 + 2 · Spotlight → the product comes to life ───────────── *@
+<section class="cinema" id="spotlight" aria-labelledby="spotlight-title" data-scene="cinema" data-header-theme="dark"
+         style="--glow: @(hero?.Art.GlowHex ?? "#ffe2b0"); @heroPalette.CssVars"
+         data-palette-to="@SceneArt.HeroCloseUp.CssVars">
+    <div class="cinema__stage" data-pointer-stage>
+        <div class="env" aria-hidden="true">
+            <div class="env__sky"></div>
+            @{ Mesh(); }
+            <div class="env__layer" data-depth="0.18">
+                <div class="env__arch" data-cinema-arch>
+                    <span class="arch arch--1"></span><span class="arch arch--2"></span><span class="arch arch--3"></span>
+                </div>
+            </div>
+            <div class="env__layer" data-depth="0.45">
+                <div class="env__veils" data-cinema-veils>
+                    <span class="veil veil--1"></span><span class="veil veil--2"></span><span class="veil veil--3"></span><span class="veil veil--4"></span>
+                </div>
+            </div>
+            <div class="env__glow" data-cinema-glow></div>
+            <div class="env__rays" data-cinema-rays></div>
+            <div class="env__fade"></div>
+            @{ Floaters(SceneArt.HeroFloaters, "hero"); }
+            <div class="env__floor"></div>
+        </div>
+
+        @if (hero is not null && heroImg is not null)
+        {
+            <figure class="hero-product" data-hero-product>
+                <div class="hero-product__scroll" data-hero-scroll>
+                    <div class="tilt" data-tilt data-tilt-strength="1">
+                        <div class="float">
+                            <img src="@heroImg.Default" srcset="@heroImg.Srcset" sizes="@heroSizes"
+                                 width="@heroImg.Width" height="@heroImg.Height"
+                                 alt="@hero.Product.Name – عبوة مفتوحة يخرج منها منديل أبيض ناعم"
+                                 loading="lazy" decoding="async" />
+                        </div>
+                    </div>
+                    <span class="hero-product__shadow" aria-hidden="true"></span>
+                </div>
+            </figure>
+        }
+
+        <div class="hero-copy" data-hero-copy>
+            <p class="eyebrow">في الضوء<span class="eyebrow__dot" aria-hidden="true"></span>@(hero?.Product.Categories.FirstOrDefault()?.Name ?? "مناديل وجه")</p>
+            <h2 id="spotlight-title" class="display display--md">العراقة، <em>بلمسةٍ</em> ذهبية</h2>
+            @if (hero is not null)
+            {
+                <p class="lead"><a class="hero-copy__name" href="@SiteUrls.Product(hero.Product)">@hero.Product.Name</a>. مرّر لتتعرّف على تفاصيلها عن قرب.</p>
+            }
+        </div>
+
+        @if (hero is not null)
+        {
+            <div class="craft" data-craft>
+                <div class="craft__head" data-craft-head>
+                    <p class="eyebrow">عن قرب · @hero.Product.Categories.FirstOrDefault()?.Name</p>
+                    <h2 class="h2">تفاصيل تُرى في الضوء</h2>
+                    <p class="craft__name">@hero.Product.Name</p>
+                </div>
+                <ol class="craft__facts">
+                    @for (var i = 0; i < hero.Art.Facts.Count; i++)
+                    {
+                        <li class="craft__fact craft__fact--@(i % 2 == 0 ? "start" : "end")" data-craft-fact>
+                            <span class="craft__num" aria-hidden="true">@((i + 1).ToString("00"))</span>
+                            <span>@hero.Art.Facts[i]</span>
+                        </li>
+                    }
+                </ol>
+                <div class="craft__buy" data-craft-buy>
+                    <p class="price price--lg">@hero.Product.Price.Display</p>
+                    <a class="btn" href="@SiteUrls.Product(hero.Product)">تفاصيل المنتج</a>
+                    @if (hero.Product.InStock && hero.Product.IsPurchasable)
+                    {
+                        <a class="btn btn--ghost" href="@Store.AddToCart(hero.Product.Id)" rel="nofollow">إضافة إلى السلة</a>
+                    }
+                </div>
+            </div>
+        }
+
+        <a class="scroll-cue" href="#transform" data-scroll-cue aria-label="مرّر للاكتشاف: انتقل إلى المجموعة">
+            <span>مرّر للاكتشاف</span>
+            <span class="scroll-cue__line" aria-hidden="true"></span>
+        </a>
+    </div>
+</section>
+
+@* ───────────── Scene 3 · Product transformation ───────────── *@
+@if (Model.Transformation.Count > 0)
+{
+    <section class="morph" id="transform" aria-labelledby="morph-title" data-scene="morph" data-header-theme="dark"
+             style="--glow: @Model.Transformation[0].Art.GlowHex; @Model.Transformation[0].Art.Palette.CssVars">
+        <div class="morph__stage" data-morph-stage data-pointer-stage>
+            <div class="env env--morph" aria-hidden="true">
+                <div class="env__sky"></div>
+                @{ Mesh("0.4"); }
+                <div class="env__layer" data-depth="0.2"><div class="env__rings"><span></span><span></span><span></span></div></div>
+                <div class="env__glow" data-morph-glow></div>
+                <div class="env__floor"></div>
+            </div>
+
+            <header class="morph__head">
+                <p class="eyebrow">المجموعة</p>
+                <h2 id="morph-title" class="h2">لكل لحظة عبوتها</h2>
+            </header>
+
+            <ol class="morph__list">
+                @for (var i = 0; i < Model.Transformation.Count; i++)
+                {
+                    var beat = Model.Transformation[i];
+                    var img = beat.Art.Image;
+                    <li class="morph-item" data-morph-item data-glow="@beat.Art.GlowHex" style="--beat-glow: @beat.Art.GlowHex; @beat.Art.Palette.CssVars">
+                        <figure class="morph-item__media">
+                            <div class="morph-item__scroll" data-morph-media>
+                                <div class="tilt" data-tilt data-tilt-strength="0.8">
+                                    <img src="@img.Default" srcset="@img.Srcset" sizes="@morphSizes"
+                                         width="@img.Width" height="@img.Height" alt="@beat.Product.Name – عبوة مفتوحة"
+                                         loading="lazy" fetchpriority="low" decoding="async" />
+                                </div>
+                                <span class="morph-item__shadow" aria-hidden="true"></span>
+                            </div>
+                        </figure>
+                        <div class="morph-item__copy" data-morph-copy>
+                            <p class="eyebrow">
+                                <span dir="ltr">@((i + 1).ToString("00")) / @Model.Transformation.Count.ToString("00")</span>
+                                <span class="eyebrow__dot" aria-hidden="true"></span>@beat.Product.Categories.FirstOrDefault()?.Name
+                            </p>
+                            <h3 class="h3"><a href="@SiteUrls.Product(beat.Product)">@beat.Product.Name</a></h3>
+                            <ul class="facts">
+                                @foreach (var fact in beat.Art.Facts)
+                                {
+                                    <li>@fact</li>
+                                }
+                            </ul>
+                            <div class="morph-item__buy">
+                                <p class="price">@beat.Product.Price.Display</p>
+                                <a class="link-arrow" href="@SiteUrls.Product(beat.Product)">التفاصيل<svg class="icon"><use href="#i-arrow" /></svg></a>
+                                @if (beat.Product.InStock && beat.Product.IsPurchasable)
+                                {
+                                    <a class="btn btn--small btn--ghost" href="@Store.AddToCart(beat.Product.Id)" rel="nofollow">إضافة إلى السلة</a>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ol>
+
+            <div class="morph__progress" aria-hidden="true">
+                @for (var i = 0; i < Model.Transformation.Count; i++)
+                {
+                    <span data-morph-dot></span>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@* ───────────── Light spreads: night → warm daylight ───────────── *@
+<div class="dawn" aria-hidden="true" data-dawn data-header-theme="light">
+    <span class="dawn__sun" data-dawn-sun></span>
+</div>
+
+@* ───────────── Scene 4 · Categories ───────────── *@
+<section class="categories" id="collection" aria-labelledby="cat-title" data-header-theme="light">
+    <header class="section-head" data-reveal>
+        <p class="eyebrow">الأصناف</p>
+        <h2 id="cat-title" class="h2">اختر ما يناسب يومك</h2>
+        <p class="section-head__lead">مناديل فائقة الجودة وناعمة للغاية للرفاهية اليومية</p>
+    </header>
+
+    <div class="cat-grid">
+        @foreach (var tile in Model.Categories)
+        {
+            var art = tile.Art;
+            var layout = art?.Layout ?? "square";
+            <a class="cat-tile cat-tile--@layout cat-tile--tone-@(art?.Tone ?? "aqua") @(art?.OnLightPanel == true ? "cat-tile--panel" : "")" href="@SiteUrls.Category(tile.Category)" data-reveal>
+                <span class="cat-tile__light" aria-hidden="true"></span>
+                <span class="cat-tile__media">
+                    @if (art is not null)
+                    {
+                        <img data-parallax="@(layout == "tall" ? "14" : "9")" src="@art.Image.Default" srcset="@art.Image.Srcset"
+                             sizes="(max-width: 767px) 80vw, 34vw" width="@art.Image.Width" height="@art.Image.Height"
+                             alt="" loading="lazy" decoding="async" />
+                    }
+                    else if (tile.CoverProduct?.MainImage is { } cover)
+                    {
+                        <img data-parallax="9" src="@cover.Thumbnail" srcset="@cover.ThumbnailSrcset" sizes="(max-width: 767px) 80vw, 34vw"
+                             width="300" height="300" alt="" loading="lazy" decoding="async" />
+                    }
+                </span>
+                <span class="cat-tile__text">
+                    <span class="cat-tile__count">@ArabicText.ProductCount(tile.Category.Count)</span>
+                    <span class="cat-tile__name">@tile.Category.Name</span>
+                    @if (!string.IsNullOrEmpty(art?.Blurb))
+                    {
+                        <span class="cat-tile__blurb">@art.Blurb</span>
+                    }
+                    <span class="link-arrow">تصفّح الفئة<svg class="icon"><use href="#i-arrow" /></svg></span>
+                </span>
+            </a>
+        }
+    </div>
+</section>
+
+@* ───────────── Scene 5 · Featured products ───────────── *@
+<section class="featured" id="featured" aria-labelledby="featured-title" data-header-theme="light">
+    <header class="section-head section-head--split" data-reveal>
+        <div>
+            <p class="eyebrow">المنتجات</p>
+            <h2 id="featured-title" class="h2">مختارات من المجموعة</h2>
+        </div>
+        <a class="link-arrow" href="@SiteUrls.Shop">كل المنتجات (@ArabicText.Digits(Model.ProductCount))<svg class="icon"><use href="#i-arrow" /></svg></a>
+    </header>
+    <div class="product-grid">
+        @foreach (var product in Model.Featured)
+        {
+            <partial name="_ProductCard" model="product" />
+        }
+    </div>
+</section>
+
+@* ───────────── Scene 6 · Real environments ───────────── *@
+@if (Model.EnvironmentProduct is { } envProduct && Model.Environments.Count > 0)
+{
+    <section class="spaces" id="spaces" aria-labelledby="spaces-title" data-scene="spaces" data-header-theme="dark"
+             style="@Model.Environments[0].Palette.CssVars">
+        <div class="spaces__stage" data-spaces-stage>
+            <div class="env" aria-hidden="true">
+                <div class="env__sky"></div>
+                @{ Mesh("0"); }
+            </div>
+            <div class="spaces__inner">
+            <div class="spaces__copy">
+                <p class="eyebrow">في كل مكان</p>
+                <h2 id="spaces-title" class="h2">منديلٌ يعيش معك</h2>
+                <p class="spaces__lead">@envProduct.Summary.FirstOrDefault()</p>
+                <ol class="spaces__captions">
+                    @for (var i = 0; i < Model.Environments.Count; i++)
+                    {
+                        <li class="spaces__caption" data-space-caption>
+                            <span class="spaces__caption-num" aria-hidden="true">@((i + 1).ToString("00"))</span>
+                            <span>
+                                <strong>@Model.Environments[i].Title</strong>
+                                <span>@Model.Environments[i].Caption</span>
+                            </span>
+                        </li>
+                    }
+                </ol>
+                <div class="spaces__product">
+                    <a class="spaces__product-name" href="@SiteUrls.Product(envProduct)">@envProduct.Name</a>
+                    <div class="spaces__buy">
+                        <p class="price">@envProduct.Price.Display</p>
+                        <a class="btn btn--small" href="@SiteUrls.Product(envProduct)">تفاصيل المنتج</a>
+                        @if (envProduct.InStock && envProduct.IsPurchasable)
+                        {
+                            <a class="btn btn--small btn--ghost" href="@Store.AddToCart(envProduct.Id)" rel="nofollow">إضافة إلى السلة</a>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="spaces__frames" data-space-track tabindex="0" aria-label="صور المنتج في المطبخ والمكتب والحمّام">
+                @for (var i = 0; i < Model.Environments.Count; i++)
+                {
+                    var shot = Model.Environments[i];
+                    <figure class="space-frame" data-space-frame style="@shot.Palette.CssVars">
+                        <img src="@shot.Image.Src(720)" srcset="@shot.Image.Srcset" sizes="(max-width: 767px) 78vw, 40vw"
+                             width="@shot.Image.Width" height="@shot.Image.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
+                        <figcaption>@shot.Title</figcaption>
+                    </figure>
+                }
+            </div>
+            </div>
+        </div>
+    </section>
+}
+
+@* ───────────── Scene 7 · Brand story ───────────── *@
+<section class="story" id="story" aria-labelledby="story-title" data-header-theme="light">
+    <div class="story__grid">
+        <div class="story__years" data-reveal>
+            <span class="story__years-num">+٢٠</span>
+            <span class="story__years-label">عامًا من الخبرة في صناعة المناديل الورقية الفاخرة</span>
+        </div>
+        <div class="story__text" data-reveal>
+            <p class="eyebrow">من نحن</p>
+            <h2 id="story-title" class="h2">الارتقاء بمستوى الراحة اليومية</h2>
+            <p>في شركة أضواء بيروت لصناعة منتجات الورق الصحي نحرص على تقديم مناديل ورقية عالية الجودة، بنعومة فائقة وامتصاص فعّال يمنحكم راحة حقيقية في الاستخدام اليومي، مع سرعة في تجهيز وتسليم الطلبات.</p>
+            <blockquote class="story__quote">
+                <p>توفير تجربة راقية في الضروريات اليومية من خلال تقديم مناديل ورقية فاخرة عالية الجودة تجمع بين الجودة والنعومة والأناقة.</p>
+                <footer>رسالتنا</footer>
+            </blockquote>
+            <a class="link-arrow" href="@SiteUrls.About">اقرأ قصتنا<svg class="icon"><use href="#i-arrow" /></svg></a>
+        </div>
+    </div>
+
+    <ul class="pillars">
+        <li class="pillar" data-reveal>
+            <h3>الإنتاج بالعلامة التجارية الخاصة بك</h3>
+            <p>نتمكن من تلبية طلبات العملاء بإنتاج مخصص يحمل علاماتهم التجارية الخاصة، مع ضمان جودة عالية وأسعار منافسة.</p>
+        </li>
+        <li class="pillar" data-reveal>
+            <h3>المواد الخام</h3>
+            <p>يُعَدّ لب الخشب المادة الخام الرئيسية في صناعة ورق المناديل، حيث يتم معالجته لإنتاج أوراق ناعمة، متينة وصحية للاستعمال اليومي.</p>
+        </li>
+        <li class="pillar" data-reveal>
+            <h3>شهادات الجودة</h3>
+            <p>حصلت شركتنا على عدد كبير من شهادات الجودة والمطابقة المعترف بها، مما يعزز مكانتها في أسواق الشرق الأوسط وأوروبا.</p>
+        </li>
+        <li class="pillar" data-reveal>
+            <h3>الشحن إلى جميع أنحاء العالم</h3>
+            <p>نوفّر لعملائنا جميع التسهيلات والدعم اللازم في عمليات الشحن الدولي، لضمان وصول منتجاتهم بسرعة وكفاءة عالية.</p>
+        </li>
+    </ul>
+
+    <div class="private-label" data-reveal>
+        <div>
+            <p class="eyebrow">Private Label</p>
+            <h3 class="h3">هل تمتلك كافيه، مطعم، فندق أو مؤسسة وتبحث عن لمسة احترافية تحمل اسمك؟</h3>
+            <p>نوفر لك خدمة التعبئة بالعلامة التجارية الخاصة لتصميم وطباعة عبوات المناديل الورقية بشعارك ومواصفاتك الخاصة.</p>
+        </div>
+        <ul class="checklist">
+            <li>تصميم مخصص للغلاف</li>
+            <li>جودة عالية في التصنيع</li>
+            <li>كميات مرنة حسب احتياجك</li>
+            <li>تسليم سريع داخل الأردن وخارجه</li>
+        </ul>
+        <a class="btn" href="@SiteUrls.Contact">اطلب عرض سعر</a>
+    </div>
+
+    <div class="brands" aria-label="علاماتنا التجارية">
+        <ul class="brands__track" data-brands-track>
+            @foreach (var name in new[] { "ماستر", "فيروز", "مونتروزا", "مسايا", "العراقة", "فريز", "بيروت", "خيال" })
+            {
+                <li>@name</li>
+            }
+        </ul>
+    </div>
+</section>
+
+@* ───────────── Scene 8 · Final call to action ───────────── *@
+<section class="finale" id="contact-cta" aria-labelledby="finale-title" data-scene="finale" data-header-theme="dark" data-pointer-stage
+         style="--glow: #fff0d6; @SceneArt.Finale.CssVars">
+    <div class="env" aria-hidden="true">
+        <div class="env__sky"></div>
+        @{ Mesh("0"); }
+        <div class="env__glow" data-finale-glow></div>
+        @{ Floaters(SceneArt.FinaleFloaters, "finale"); }
+    </div>
+    <div class="finale__inner">
+        <figure class="finale__product" data-finale-product aria-hidden="true">
+            <img src="/images/scene/araqa-180-side-720.webp" srcset="/images/scene/araqa-180-side-720.webp 720w, /images/scene/araqa-180-side-1200.webp 1200w"
+                 sizes="(max-width: 767px) 80vw, 520px" width="1200" height="526" alt="" loading="lazy" decoding="async" />
+        </figure>
+        <p class="eyebrow">@brand.NameAr · <span lang="en">@brand.NameEn</span></p>
+        <h2 id="finale-title" class="display display--md">أضيئوا يومكم <em>بالنعومة</em></h2>
+        <div class="cta-row cta-row--center">
+            <a class="btn" href="@SiteUrls.Shop">تسوّق كل المنتجات</a>
+            <a class="btn btn--ghost" href="@SiteUrls.Contact">تواصل معنا</a>
+        </div>
+        <ul class="finale__contact">
+            <li><svg class="icon"><use href="#i-phone" /></svg><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></li>
+            <li><svg class="icon"><use href="#i-mail" /></svg><a href="mailto:@brand.Email">@brand.Email</a></li>
+            <li><svg class="icon"><use href="#i-pin" /></svg><span>@brand.AddressAr</span></li>
+        </ul>
+    </div>
+</section>

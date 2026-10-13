@@ -1,0 +1,99 @@
+@inject IOptions<AnalyticsOptions> AnalyticsAccessor
+@{
+    var brand = BrandAccessor.Value;
+    var seo = ViewData["Seo"] as SeoMeta ?? new SeoMeta(brand.LegalNameAr, brand.LegalNameAr);
+    var siteUrl = brand.SiteUrl.TrimEnd('/');
+    var canonical = seo.CanonicalPath is null ? null : siteUrl + seo.CanonicalPath;
+    var ogImage = seo.ImageUrl ?? siteUrl + "/images/og/beirut-lights-og.jpg";
+    var theme = ViewData["Theme"] as string ?? "light";
+    var pixelId = AnalyticsAccessor.Value.FacebookPixelId;
+    const string FontsUrl = "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap";
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="@theme">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@seo.Title</title>
+    <meta name="description" content="@seo.Description" />
+    @if (seo.NoIndex)
+    {
+        <meta name="robots" content="noindex, follow" />
+    }
+    @if (canonical is not null)
+    {
+        <link rel="canonical" href="@canonical" />
+    }
+    <meta name="theme-color" content="#0b0e16" />
+
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:site_name" content="@brand.NameAr – @brand.NameEn" />
+    <meta property="og:type" content="@seo.OgType" />
+    <meta property="og:title" content="@seo.Title" />
+    <meta property="og:description" content="@seo.Description" />
+    @if (canonical is not null)
+    {
+        <meta property="og:url" content="@canonical" />
+    }
+    <meta property="og:image" content="@ogImage" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@@beirut_lights" />
+
+    <link rel="icon" href="~/images/brand/favicon-32.png" sizes="32x32" />
+    <link rel="icon" href="~/images/brand/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="~/images/brand/apple-touch-icon.png" />
+
+    <script>document.documentElement.classList.add('js');</script>
+
+    @* Web fonts load without blocking first paint (font-display: swap); text renders in the fallback stack until they arrive.
+       Measured with Lighthouse: this beat self-hosting (with or without preload) on simulated mobile for every page type. *@
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="@FontsUrl" />
+    <link rel="stylesheet" href="@FontsUrl" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="@FontsUrl" /></noscript>
+
+    <link rel="stylesheet" href="~/css/lighting-base.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/lighting-responsive.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+
+    <script type="application/ld+json">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Organization",
+        ["name"] = brand.LegalNameAr,
+        ["alternateName"] = brand.NameEn,
+        ["url"] = siteUrl + "/",
+        ["logo"] = siteUrl + "/images/brand/logo-navy-640.webp",
+        ["email"] = brand.Email,
+        ["telephone"] = brand.Phone,
+        ["address"] = new Dictionary<string, object> { ["@type"] = "PostalAddress", ["streetAddress"] = brand.AddressAr, ["addressCountry"] = "JO" },
+        ["sameAs"] = new[] { brand.FacebookUrl, brand.InstagramUrl, brand.XUrl }.Where(u => !string.IsNullOrEmpty(u)).ToArray()
+    }, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Replace("</", "<\\/"))
+    </script>
+
+    @if (!string.IsNullOrWhiteSpace(pixelId))
+    {
+        <script>
+            !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', '@pixelId'); fbq('track', 'PageView');
+        </script>
+    }
+</head>
+<body class="@(ViewData["BodyClass"] as string)">
+    <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+    <partial name="_Icons" />
+    <partial name="_Header" />
+
+    <main id="main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <partial name="_Footer" />
+
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

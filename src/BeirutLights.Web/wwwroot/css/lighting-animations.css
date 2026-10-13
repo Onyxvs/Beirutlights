@@ -1,0 +1,87 @@
+/* ==========================================================================
+   Beirut Lights — ambient motion & animation states
+   Scroll-linked values are driven by GSAP (lighting-scroll.js); this file
+   holds idle loops, transition defaults and the reduced-motion contract.
+   ========================================================================== */
+
+/* Idle float on the innermost product layer (separate from scroll + pointer layers) */
+.motion .float { animation: bl-float 7s ease-in-out infinite; will-change: transform; }
+.motion .morph-item .float { animation-duration: 8s; }
+
+@keyframes bl-float {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(0, -10px, 0) rotate(-.4deg); }
+}
+
+/* Slow breathing of the ambient glow — opacity only, cheap to composite */
+.motion .env__glow { animation: bl-breathe 9s ease-in-out infinite; }
+@keyframes bl-breathe {
+    0%, 100% { opacity: var(--glow-o, .8); }
+    50% { opacity: calc(var(--glow-o, .8) * .86); }
+}
+
+.motion .scroll-cue__line { animation: bl-cue 2.4s var(--ease) infinite; }
+@keyframes bl-cue {
+    0% { transform: scaleY(0); opacity: 1; }
+    60% { transform: scaleY(1); opacity: 1; }
+    100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* Colour blobs drift slowly (transform only; the pointer uses the separate `translate` property) */
+.motion .blob { animation: bl-drift 22s ease-in-out infinite alternate; will-change: transform; }
+.motion .blob--2 { animation-duration: 26s; animation-delay: -6s; }
+.motion .blob--3 { animation-duration: 30s; animation-delay: -12s; }
+.motion .blob--4 { animation-duration: 18s; animation-delay: -3s; }
+@keyframes bl-drift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(4vmax, -3vmax, 0) scale(1.08); }
+    100% { transform: translate3d(-3vmax, 2vmax, 0) scale(.96); }
+}
+
+/* Floating packshots bob gently on their own inner layer (GSAP moves the outer .floater) */
+.motion .floater img { animation: bl-bob 9s ease-in-out infinite; }
+.motion .floater--b img { animation-duration: 11s; animation-delay: -4s; }
+.motion .floater--c img { animation-duration: 13s; animation-delay: -2s; }
+.motion .floater--d img { animation-duration: 10s; animation-delay: -7s; }
+@keyframes bl-bob {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(0, -14px, 0) rotate(3deg); }
+}
+
+/* Pause idle loops while a scene is off-screen or the tab is hidden */
+.is-offscreen .float,
+.is-offscreen .env__glow,
+.is-offscreen .blob,
+.is-offscreen .floater img,
+html.is-hidden .blob,
+html.is-hidden .floater img,
+.is-offscreen .scroll-cue__line,
+html.is-hidden .float,
+html.is-hidden .env__glow { animation-play-state: paused; }
+
+/* Elements GSAP will animate get compositor hints only while motion is active */
+.motion [data-hero-scroll],
+.motion [data-morph-media],
+.motion [data-tilt] { will-change: transform; }
+
+/* Pointer layers ease back toward rest when JS stops writing values */
+.tilt, .env__layer { transition: none; }
+
+/* --------------------------------------------------------------------------
+   Reduced motion: no scroll-scrubbing, parallax, float or breathing.
+   All content stays visible in its static layout.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+    }
+    .float, .env__glow, .scroll-cue__line, .blob, .floater img { animation: none !important; }
+    .promo__video { transition: none; }
+    .blob { translate: none !important; }
+    .tilt { transform: none !important; }
+    .env__layer { transform: none !important; }
+    .reveal-ready [data-reveal] { opacity: 1 !important; transform: none !important; }
+}

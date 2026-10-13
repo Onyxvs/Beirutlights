@@ -1,0 +1,69 @@
+@{
+    var brand = BrandAccessor.Value;
+}
+<footer class="site-footer" data-header-theme="dark">
+    <div class="site-footer__inner">
+        <div class="site-footer__brand">
+            <img src="~/images/brand/logo-white-320.webp" width="320" height="95" alt="@brand.NameAr – @brand.NameEn" loading="lazy" />
+            <p>@brand.LegalNameAr</p>
+            <ul class="social">
+                @if (!string.IsNullOrEmpty(brand.FacebookUrl))
+                {
+                    <li><a href="@brand.FacebookUrl" rel="noopener" target="_blank" aria-label="فيسبوك"><svg class="icon"><use href="#i-facebook" /></svg></a></li>
+                }
+                @if (!string.IsNullOrEmpty(brand.InstagramUrl))
+                {
+                    <li><a href="@brand.InstagramUrl" rel="noopener" target="_blank" aria-label="إنستغرام"><svg class="icon"><use href="#i-instagram" /></svg></a></li>
+                }
+                @if (!string.IsNullOrEmpty(brand.XUrl))
+                {
+                    <li><a href="@brand.XUrl" rel="noopener" target="_blank" aria-label="إكس (تويتر)"><svg class="icon"><use href="#i-x" /></svg></a></li>
+                }
+            </ul>
+        </div>
+
+        <nav class="site-footer__col" aria-label="الفئات">
+            <h2>فئات</h2>
+            <ul>
+                <li><a href="@SiteUrls.Category("مناديل-وجه")">مناديل وجه</a></li>
+                <li><a href="@SiteUrls.Category("رول-مطبخ")">رول مطبخ</a></li>
+                <li><a href="@SiteUrls.Category("تواليت-رول")">تواليت رول</a></li>
+                <li><a href="@SiteUrls.Category("عروض")">عروض</a></li>
+            </ul>
+        </nav>
+
+        <nav class="site-footer__col" aria-label="روابط مفيدة">
+            <h2>روابط مفيدة</h2>
+            <ul>
+                <li><a href="/">الصفحة الرئيسية</a></li>
+                <li><a href="@SiteUrls.About">نبذة عنا</a></li>
+                <li><a href="@SiteUrls.Shop">المتجر</a></li>
+                <li><a href="@SiteUrls.Contact">تواصل معنا</a></li>
+                <li><a href="@Store.Account" rel="nofollow">حسابي</a></li>
+                <li><a href="@Store.Wishlist" rel="nofollow">قائمة الرغبات</a></li>
+                <li><a href="@Store.Cart" rel="nofollow">سلة المشتريات</a></li>
+            </ul>
+        </nav>
+
+        <div class="site-footer__col">
+            <h2>للمبيعات والدعم</h2>
+            <ul class="contact-list">
+                <li><svg class="icon"><use href="#i-phone" /></svg><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></li>
+                <li><svg class="icon"><use href="#i-mail" /></svg><a href="mailto:@brand.Email">@brand.Email</a></li>
+                @if (!string.IsNullOrEmpty(brand.SecondaryEmail))
+                {
+                    <li><svg class="icon"><use href="#i-mail" /></svg><a href="mailto:@brand.SecondaryEmail">@brand.SecondaryEmail</a></li>
+                }
+                <li><svg class="icon"><use href="#i-pin" /></svg><span>@brand.AddressAr</span></li>
+            </ul>
+            <form class="footer-search" action="@SiteUrls.Shop" method="get" role="search">
+                <label class="visually-hidden" for="footer-search-input">البحث عن المنتجات</label>
+                <input id="footer-search-input" type="search" name="s" placeholder="البحث عن المنتجات" />
+                <button type="submit" aria-label="بحث"><svg class="icon"><use href="#i-search" /></svg></button>
+            </form>
+        </div>
+    </div>
+    <div class="site-footer__legal">
+        <p>حقوق النشر © @DateTime.UtcNow.Year @brand.LegalNameAr. جميع الحقوق محفوظة.</p>
+    </div>
+</footer>

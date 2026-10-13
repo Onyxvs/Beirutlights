@@ -1,0 +1,22 @@
+@model ErrorViewModel
+@{
+    ViewData["BodyClass"] = "page-error";
+    var notFound = Model.StatusCode == 404;
+}
+
+<section class="page-hero page-hero--error" data-header-theme="light">
+    <div class="page-hero__glow" aria-hidden="true"></div>
+    <p class="eyebrow" dir="ltr">@Model.StatusCode</p>
+    <h1 class="display display--sm">@(notFound ? "لم نعثر على هذه الصفحة" : "حدث خطأ غير متوقع")</h1>
+    <p class="page-hero__lead">
+        @(notFound ? "ربما تم نقل الصفحة أو تغيير رابطها. يمكنك تصفّح المنتجات أو العودة إلى الصفحة الرئيسية." : "نعتذر عن ذلك. يرجى المحاولة مرة أخرى بعد قليل.")
+    </p>
+    <div class="cta-row cta-row--center">
+        <a class="btn" href="@SiteUrls.Shop">تصفّح المنتجات</a>
+        <a class="btn btn--ghost btn--ink" href="/">الصفحة الرئيسية</a>
+    </div>
+    @if (Model.ShowRequestId && !notFound)
+    {
+        <p class="request-id" dir="ltr">Request ID: <code>@Model.RequestId</code></p>
+    }
+</section>

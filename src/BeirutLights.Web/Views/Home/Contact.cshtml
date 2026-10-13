@@ -1,0 +1,60 @@
+@{
+    ViewData["BodyClass"] = "page-contact";
+    var brand = BrandAccessor.Value;
+}
+
+<section class="page-hero" data-header-theme="light">
+    <div class="page-hero__glow" aria-hidden="true"></div>
+    <nav class="breadcrumbs" aria-label="مسار التنقل">
+        <ol><li><a href="/">الرئيسية</a></li><li aria-current="page">تواصل معنا</li></ol>
+    </nav>
+    <p class="eyebrow">للمبيعات والدعم</p>
+    <h1 class="display display--sm">تواصل معنا</h1>
+    <p class="page-hero__lead">يمكنكم التواصل معنا في أي وقت عبر قنواتنا المختلفة، حيث نوفر دعمًا متواصلًا وخدمة عملاء مميزة لتلبية جميع استفساراتكم واحتياجاتكم.</p>
+</section>
+
+<div class="contact-page" data-header-theme="light">
+    <ul class="contact-cards">
+        <li class="contact-card">
+            <svg class="icon icon--lg"><use href="#i-phone" /></svg>
+            <h2 class="h3">اتصل بنا</h2>
+            <a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a>
+        </li>
+        <li class="contact-card">
+            <svg class="icon icon--lg"><use href="#i-mail" /></svg>
+            <h2 class="h3">راسلنا بالبريد الإلكتروني</h2>
+            <a href="mailto:@brand.Email">@brand.Email</a>
+            @if (!string.IsNullOrEmpty(brand.SecondaryEmail))
+            {
+                <a href="mailto:@brand.SecondaryEmail">@brand.SecondaryEmail</a>
+            }
+        </li>
+        <li class="contact-card">
+            <svg class="icon icon--lg"><use href="#i-pin" /></svg>
+            <h2 class="h3">موقعنا</h2>
+            <span>@brand.AddressAr</span>
+            @if (!string.IsNullOrEmpty(brand.MapUrl))
+            {
+                <a href="@brand.MapUrl" target="_blank" rel="noopener">افتح في الخريطة</a>
+            }
+        </li>
+    </ul>
+
+    <section class="social-band" aria-labelledby="social-title">
+        <h2 id="social-title" class="h3">تابعونا</h2>
+        <ul class="social social--lg">
+            @if (!string.IsNullOrEmpty(brand.FacebookUrl))
+            {
+                <li><a href="@brand.FacebookUrl" target="_blank" rel="noopener"><svg class="icon"><use href="#i-facebook" /></svg>Facebook</a></li>
+            }
+            @if (!string.IsNullOrEmpty(brand.InstagramUrl))
+            {
+                <li><a href="@brand.InstagramUrl" target="_blank" rel="noopener"><svg class="icon"><use href="#i-instagram" /></svg>Instagram</a></li>
+            }
+            @if (!string.IsNullOrEmpty(brand.XUrl))
+            {
+                <li><a href="@brand.XUrl" target="_blank" rel="noopener"><svg class="icon"><use href="#i-x" /></svg>X</a></li>
+            }
+        </ul>
+    </section>
+</div>

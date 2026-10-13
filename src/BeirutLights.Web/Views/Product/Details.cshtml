@@ -1,0 +1,168 @@
+@using System.Text.Json
+@model ProductDetailsViewModel
+@{
+    ViewData["BodyClass"] = "page-product";
+    var p = Model.Product;
+    var brand = BrandAccessor.Value;
+    var main = p.MainImage;
+    var category = p.Categories.FirstOrDefault();
+
+    var jsonLd = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Product",
+        ["name"] = p.Name,
+        ["image"] = p.Images.Select(i => i.Src).ToArray(),
+        ["description"] = p.SummaryText,
+        ["sku"] = p.Sku ?? p.Id.ToString(),
+        ["brand"] = new Dictionary<string, object> { ["@type"] = "Brand", ["name"] = brand.NameAr },
+        ["category"] = category?.Name,
+        ["offers"] = new Dictionary<string, object>
+        {
+            ["@type"] = "Offer",
+            ["url"] = brand.SiteUrl.TrimEnd('/') + SiteUrls.Product(p),
+            ["priceCurrency"] = p.Price.CurrencyCode,
+            ["price"] = p.Price.Invariant,
+            ["availability"] = p.InStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            ["seller"] = new Dictionary<string, object> { ["@type"] = "Organization", ["name"] = brand.LegalNameAr }
+        }
+    };
+}
+
+@section Head {
+    <script type="application/ld+json">@Html.Raw(JsonSerializer.Serialize(jsonLd, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Replace("</", "<\\/"))</script>
+}
+
+<div class="product-page" data-header-theme="light">
+    <nav class="breadcrumbs" aria-label="مسار التنقل">
+        <ol>
+            <li><a href="/">الرئيسية</a></li>
+            <li><a href="@SiteUrls.Shop">المنتجات</a></li>
+            @if (category is not null)
+            {
+                <li><a href="@SiteUrls.Category(category)">@category.Name</a></li>
+            }
+            <li aria-current="page">@p.Name</li>
+        </ol>
+    </nav>
+
+    <div class="product-layout">
+        <section class="gallery" aria-label="صور المنتج" data-gallery>
+            <div class="gallery__stage">
+                <span class="gallery__glow" aria-hidden="true"></span>
+                @if (main is not null)
+                {
+                    <img class="gallery__main" data-gallery-main src="@main.Src" srcset="@main.Srcset" sizes="(max-width: 899px) 92vw, 50vw"
+                         width="1200" height="1200" alt="@main.Alt" fetchpriority="high" decoding="async" />
+                }
+            </div>
+            @if (p.Images.Count > 1)
+            {
+                <ul class="gallery__thumbs">
+                    @for (var i = 0; i < p.Images.Count; i++)
+                    {
+                        var img = p.Images[i];
+                        <li>
+                            <a class="gallery__thumb" href="@img.Src" data-gallery-thumb data-src="@img.Src" data-srcset="@img.Srcset"
+                               aria-current="@(i == 0 ? "true" : null)" aria-label="عرض الصورة @ArabicText.Digits(i + 1)">
+                                <img src="@img.Thumbnail" width="150" height="150" alt="" loading="lazy" decoding="async" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="product-info" aria-labelledby="product-title">
+            @if (category is not null)
+            {
+                <p class="eyebrow"><a href="@SiteUrls.Category(category)">@category.Name</a></p>
+            }
+            <h1 id="product-title" class="h1">@p.Name</h1>
+
+            <div class="product-info__price">
+                <p class="price price--lg">
+                    @if (p.OnSale && p.RegularPrice.Amount > p.Price.Amount)
+                    {
+                        <del aria-label="السعر الأصلي">@p.RegularPrice.Display</del>
+                    }
+                    <span>@p.Price.Display</span>
+                </p>
+                <p class="stock @(p.InStock ? "stock--in" : "stock--out")">
+                    @(p.InStock ? "متوفر في المخزون" : "غير متوفر حاليًا")
+                    @if (p.LowStockRemaining is int left)
+                    {
+                        <text> · بقي @ArabicText.Digits(left) فقط</text>
+                    }
+                </p>
+            </div>
+
+            @foreach (var para in p.Summary)
+            {
+                <p class="product-info__summary">@para</p>
+            }
+
+            @if (p.InStock && p.IsPurchasable)
+            {
+                <form class="buy-form" action="@Store.CartFormAction" method="get">
+                    <input type="hidden" name="add-to-cart" value="@p.Id" />
+                    <label class="qty">
+                        <span class="visually-hidden">الكمية</span>
+                        <button type="button" class="qty__btn" data-qty-step="1" aria-label="زيادة الكمية">+</button>
+                        <input type="number" name="quantity" value="1" min="1" max="9999" step="1" inputmode="numeric" />
+                        <button type="button" class="qty__btn" data-qty-step="-1" aria-label="إنقاص الكمية">−</button>
+                    </label>
+                    <button class="btn" type="submit"><svg class="icon"><use href="#i-bag" /></svg>إضافة إلى السلة</button>
+                </form>
+                <p class="buy-note">ستنتقل إلى سلة المشتريات لإتمام الطلب والدفع بأمان عبر متجرنا.</p>
+            }
+
+            <dl class="spec-list">
+                @if (!string.IsNullOrEmpty(p.Sku))
+                {
+                    <div><dt>رمز المنتج</dt><dd>@p.Sku</dd></div>
+                }
+                <div>
+                    <dt>الفئات</dt>
+                    <dd>
+                        @for (var i = 0; i < p.Categories.Count; i++)
+                        {
+                            <a href="@SiteUrls.Category(p.Categories[i])">@p.Categories[i].Name</a>@(i < p.Categories.Count - 1 ? "، " : "")
+                        }
+                    </dd>
+                </div>
+                <div><dt>للاستفسار</dt><dd><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></dd></div>
+            </dl>
+
+            <a class="link-arrow" href="@Store.Wishlist" rel="nofollow"><svg class="icon"><use href="#i-heart" /></svg>قائمة الرغبات</a>
+        </section>
+    </div>
+
+    @if (p.Description.Count > 0 && !p.Description.SequenceEqual(p.Summary))
+    {
+        <section class="product-desc" aria-labelledby="desc-title">
+            <h2 id="desc-title" class="h3">الوصف</h2>
+            @foreach (var para in p.Description)
+            {
+                <p>@para</p>
+            }
+        </section>
+    }
+
+    @if (Model.Related.Count > 0)
+    {
+        <section class="related" aria-labelledby="related-title">
+            <h2 id="related-title" class="h2">منتجات ذات صلة</h2>
+            <div class="product-grid">
+                @foreach (var r in Model.Related)
+                {
+                    <partial name="_ProductCard" model="r" />
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/product.js" asp-append-version="true" defer></script>
+}
