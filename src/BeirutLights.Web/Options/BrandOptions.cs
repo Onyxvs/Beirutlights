@@ -23,4 +23,7 @@ public sealed class BrandOptions
     public string? XUrl { get; set; }
 
     public string PhoneHref => "tel:" + new string(Phone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+
+    /// <summary>WhatsApp chat link for the same number (wa.me takes digits only, no "+").</summary>
+    public string WhatsAppUrl => "https://wa.me/" + new string(Phone.Where(char.IsDigit).ToArray());
 }

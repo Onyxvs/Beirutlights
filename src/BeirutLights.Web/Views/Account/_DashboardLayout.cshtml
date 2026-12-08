@@ -1,0 +1,60 @@
+@using Microsoft.AspNetCore.Identity
+@using BeirutLights.Web.Data
+@inject UserManager<AppUser> UserManager
+@inject NotificationService Notifications
+@inject PageContentStore Pages
+@{
+    Layout = "_Layout";
+    ViewData["BodyClass"] = "page-account";
+    var user = await UserManager.GetUserAsync(User);
+    var name = user?.FullName is { Length: > 0 } n ? n : user?.Email ?? "";
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var unread = user is null ? 0 : await Notifications.UnreadCountAsync(user.Id);
+    var nav = new (string Controller, string Action, string Label, string Icon, string[] Matches)[]
+    {
+        ("Account", "Index", "نظرة عامة", "i-user", ["Account.Index"]),
+        ("AccountOrders", "Index", "طلباتي", "i-bag", ["AccountOrders.Index"]),
+        ("Wishlist", "Index", Pages.Load<AccountPageContent>(AccountPageContent.Key).WishlistTitle, "i-heart", ["Wishlist.Index"]),
+        ("Notifications", "Index", "الإشعارات", "i-bell", ["Notifications.Index"]),
+        ("Account", "Addresses", "عناويني", "i-pin", ["Account.Addresses", "Account.NewAddress", "Account.EditAddress"]),
+        ("Account", "Profile", "بياناتي", "i-mail", ["Account.Profile"]),
+        ("Account", "ChangePassword", "كلمة المرور", "i-shield", ["Account.ChangePassword"])
+    };
+    var current = $"{controller}.{action}";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+<div class="acc-page">
+    <div class="acc-layout">
+        <aside class="acc-side" aria-label="قائمة الحساب">
+            <div class="acc-side__who">
+                <span class="acc-avatar" aria-hidden="true">@(name.Length > 0 ? name[..1] : "؟")</span>
+                <div><b>@name</b><small>@user?.Email</small></div>
+            </div>
+            <nav class="acc-nav">
+                @foreach (var item in nav)
+                {
+                    <a asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(item.Matches.Contains(current) ? "page" : null)">
+                        <svg class="icon"><use href="#@item.Icon" /></svg>@item.Label
+                        @if (item.Controller == "Notifications" && unread > 0)
+                        {
+                            <span class="acc-count" aria-label="@unread غير مقروءة">@unread</span>
+                        }
+                    </a>
+                }
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit"><svg class="icon"><use href="#i-arrow-r" /></svg>تسجيل الخروج</button>
+                </form>
+            </nav>
+        </aside>
+        <div class="acc-main">
+            @if (TempData["Flash"] is string flash)
+            {
+                <p class="acc-flash" role="status"><svg class="icon"><use href="#i-check-c" /></svg>@flash</p>
+            }
+            @RenderBody()
+        </div>
+    </div>
+</div>

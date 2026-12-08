@@ -1,0 +1,56 @@
+@model RegisterInput
+@inject PageContentStore Pages
+@{
+    var ac = Pages.Load<AccountPageContent>(AccountPageContent.Key);
+    ViewData["BodyClass"] = "page-account";
+}
+@section Styles { <partial name="_AuthStyles" /> }
+
+<div class="acc-page">
+    <div class="acc-auth">
+        <header class="acc-auth__head">
+            <h1>@ac.RegisterTitle</h1>
+            @if (!string.IsNullOrWhiteSpace(ac.RegisterLead))
+            {
+                <p>@ac.RegisterLead</p>
+            }
+        </header>
+        <div class="acc-card">
+            <form class="acc-form" asp-action="Register" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" class="acc-summary" role="alert"></div>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <label class="acc-field">
+                    <span>الاسم الكامل</span>
+                    <input asp-for="FullName" autocomplete="name" required />
+                    <span asp-validation-for="FullName" class="acc-error"></span>
+                </label>
+                <label class="acc-field">
+                    <span>البريد الإلكتروني</span>
+                    <input asp-for="Email" type="email" autocomplete="email" dir="ltr" required />
+                    <span asp-validation-for="Email" class="acc-error"></span>
+                </label>
+                <label class="acc-field">
+                    <span>رقم الهاتف</span>
+                    <input asp-for="Phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="07XXXXXXXX" required />
+                    <span class="acc-field__hint">رقم أردني، نستخدمه للتواصل بخصوص التوصيل.</span>
+                    <span asp-validation-for="Phone" class="acc-error"></span>
+                </label>
+                <div class="acc-form__row">
+                    <label class="acc-field">
+                        <span>كلمة المرور</span>
+                        <input asp-for="Password" autocomplete="new-password" minlength="8" required />
+                        <span asp-validation-for="Password" class="acc-error"></span>
+                    </label>
+                    <label class="acc-field">
+                        <span>تأكيد كلمة المرور</span>
+                        <input asp-for="ConfirmPassword" autocomplete="new-password" required />
+                        <span asp-validation-for="ConfirmPassword" class="acc-error"></span>
+                    </label>
+                </div>
+                <span class="acc-field__hint">8 أحرف على الأقل، وتحتوي على رقم واحد على الأقل.</span>
+                <button class="btn" type="submit">إنشاء الحساب</button>
+            </form>
+        </div>
+        <p class="acc-auth__alt">لديك حساب؟ <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">سجّل الدخول</a></p>
+    </div>
+</div>

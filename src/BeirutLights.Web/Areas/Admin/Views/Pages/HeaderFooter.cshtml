@@ -1,0 +1,62 @@
+@model SiteChromeContent
+@{
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    void Links(string prefix, List<NavLink>? links)
+    {
+        // The saved links plus empty rows up to the limit; an empty row is ignored, clearing a label removes that link.
+        var rows = (links ?? []).Concat(Enumerable.Range(0, SiteChromeContent.MaxLinks).Select(_ => new NavLink())).Take(SiteChromeContent.MaxLinks).ToList();
+        <div class="adm-links">
+            <div class="adm-links__head"><span>النص</span><span>الرابط</span></div>
+            @for (var i = 0; i < rows.Count; i++)
+            {
+                <div class="adm-links__row">
+                    <label class="acc-field"><span class="visually-hidden">نص الرابط @(i + 1)</span><input name="@($"{prefix}[{i}].Label")" value="@rows[i].Label" maxlength="40" placeholder="—" /><span class="acc-error">@Err($"{prefix}[{i}].Label")</span></label>
+                    <label class="acc-field"><span class="visually-hidden">الرابط @(i + 1)</span><input name="@($"{prefix}[{i}].Url")" value="@Uri.UnescapeDataString(rows[i].Url ?? "")" maxlength="300" dir="ltr" placeholder="/shop/" /><span class="acc-error">@Err($"{prefix}[{i}].Url")</span></label>
+                </div>
+            }
+        </div>
+    }
+}
+<partial name="_PagesTabs" model="@("layout")" />
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+
+<form class="adm-form" method="post" action="/admin/pages/layout/">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form">
+        <h2>القائمة العلوية (الهيدر)</h2>
+        <p class="acc-field__hint">الروابط بالترتيب الذي تظهر به (حتى @SiteChromeContent.MaxLinks). امسح النص لحذف رابط. الروابط تبدأ بـ / لصفحات الموقع، أو #private-label لقسم في الصفحة الرئيسية، أو https:// لموقع آخر.</p>
+        @{ Links("HeaderLinks", Model.HeaderLinks); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>الفوتر (أسفل الصفحة)</h2>
+        <label class="acc-field"><span>النص تحت الشعار <small class="acc-field__hint">(فارغ = بدون)</small></span><textarea name="FooterText" rows="2" maxlength="3000">@Model.FooterText</textarea></label>
+        <div class="adm-form__row">
+            <div class="adm-form">
+                <label class="acc-field"><span>عنوان العمود الأول</span><input name="FooterColumn1.Title" value="@Model.FooterColumn1.Title" maxlength="40" /></label>
+                @{ Links("FooterColumn1.Links", Model.FooterColumn1.Links); }
+            </div>
+            <div class="adm-form">
+                <label class="acc-field"><span>عنوان العمود الثاني</span><input name="FooterColumn2.Title" value="@Model.FooterColumn2.Title" maxlength="40" /></label>
+                @{ Links("FooterColumn2.Links", Model.FooterColumn2.Links); }
+            </div>
+        </div>
+        <div class="adm-form__row">
+            <label class="acc-field"><span>عنوان عمود التواصل</span><input name="ContactTitle" value="@Model.ContactTitle" maxlength="40" /></label>
+            <label class="acc-field"><span>سطر حقوق النشر <small class="acc-field__hint">({year} = السنة الحالية)</small></span><input name="Copyright" value="@Model.Copyright" maxlength="300" /></label>
+        </div>
+        <label class="acc-check adm-home__show"><input type="checkbox" name="ShowFooterSearch" value="true" checked="@Model.ShowFooterSearch" /><input type="hidden" name="ShowFooterSearch" value="false" />إظهار مربع البحث في الفوتر</label>
+        <p class="acc-field__hint">الهاتف والبريد والعنوان وروابط التواصل الاجتماعي في الفوتر تُعدَّل من تبويب <a href="/admin/pages/contact/">تواصل معنا</a>.</p>
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ الهيدر والفوتر</button>
+        <a class="btn btn--ghost" href="/" target="_blank" rel="noopener">عرض الموقع</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/pages/layout/reset/" onsubmit="return confirm('إرجاع القائمة العلوية والفوتر إلى الأصل؟');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع الهيدر والفوتر إلى الأصل</button>
+</form>

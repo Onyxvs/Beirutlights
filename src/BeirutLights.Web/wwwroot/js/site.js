@@ -43,10 +43,12 @@
         };
         navToggle.addEventListener('click', () => setOpen(!header.classList.contains('is-open')));
         nav.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+        // The dimmed backdrop is the header's own ::after, so a click on it targets the header itself.
+        header.addEventListener('click', (e) => { if (e.target === header && header.classList.contains('is-open')) setOpen(false); });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && header.classList.contains('is-open')) { setOpen(false); navToggle.focus(); }
         });
-        window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+        window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
     }
 
     /* ---------- Search panel ---------- */
@@ -64,6 +66,15 @@
         search.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { search.hidden = true; searchToggle.setAttribute('aria-expanded', 'false'); searchToggle.focus(); }
         });
+    }
+
+    /* ---------- Back to top ---------- */
+    const toTop = document.querySelector('[data-to-top]');
+    if (toTop) {
+        const sync = () => toTop.classList.toggle('is-on', window.scrollY > 700);
+        window.addEventListener('scroll', sync, { passive: true });
+        sync();
+        toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' }));
     }
 
     /* ---------- Sort select submits immediately (the button remains for no-JS) ---------- */

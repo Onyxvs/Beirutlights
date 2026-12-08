@@ -3,42 +3,52 @@
     var img = Model.MainImage;
     var url = SiteUrls.Product(Model);
     var eager = ViewData["Eager"] is true;
+    var onSale = Model.OnSale && Model.RegularPrice.Amount > Model.Price.Amount;
 }
 <article class="product-card" data-reveal>
     <a class="product-card__media" href="@url" tabindex="-1" aria-hidden="true">
-        <span class="product-card__glow" aria-hidden="true"></span>
+        @if (onSale)
+        {
+            <span class="product-card__tag">تخفيض</span>
+        }
         @if (img is not null)
         {
             <img src="@img.Thumbnail" srcset="@img.ThumbnailSrcset"
-                 sizes="(max-width: 640px) 46vw, (max-width: 1100px) 30vw, 300px"
+                 sizes="(max-width: 600px) 46vw, (max-width: 1100px) 30vw, 300px"
                  width="300" height="300" alt="@Model.Name"
                  loading="@(eager ? "eager" : "lazy")" decoding="async" />
         }
     </a>
+    @{ ViewData["WishlistClass"] = "wish-btn product-card__wish"; }
+    <partial name="_WishlistButton" model="Model.Id" view-data="ViewData" />
     <div class="product-card__body">
+        <h3 class="product-card__title"><a href="@url">@Model.Name</a></h3>
         @if (Model.Categories.Count > 0)
         {
             <p class="product-card__cat">@Model.Categories[0].Name</p>
         }
-        <h3 class="product-card__title"><a href="@url">@Model.Name</a></h3>
-        <div class="product-card__meta">
-            <p class="price">
-                @if (Model.OnSale && Model.RegularPrice.Amount > Model.Price.Amount)
-                {
-                    <del aria-label="السعر الأصلي">@Model.RegularPrice.Display</del>
-                }
-                <span>@Model.Price.Display</span>
-            </p>
-            <p class="stock @(Model.InStock ? "stock--in" : "stock--out")">@(Model.InStock ? "متوفر" : "غير متوفر")</p>
-        </div>
-        <div class="product-card__actions">
-            @if (Model.InStock && Model.IsPurchasable)
+    </div>
+    @if (!Model.InStock)
+    {
+        <p class="product-card__stock"><span class="stock stock--out">غير متوفر</span></p>
+    }
+    <div class="product-card__foot">
+        <p class="price">
+            <span>@Model.Price.Display</span>
+            @if (onSale)
             {
-                <a class="btn btn--small" href="@Store.AddToCart(Model.Id)" rel="nofollow">
-                    <svg class="icon"><use href="#i-bag" /></svg>إضافة إلى السلة
-                </a>
+                <del aria-label="السعر الأصلي">@Model.RegularPrice.Display</del>
             }
-            <a class="link-arrow" href="@url" aria-label="تفاصيل @Model.Name">التفاصيل<svg class="icon"><use href="#i-arrow" /></svg></a>
-        </div>
+        </p>
+        @if (Model.InStock && Model.IsPurchasable)
+        {
+            <a class="product-card__add" href="@Store.AddToCart(Model.Id)" rel="nofollow" aria-label="أضف @Model.Name إلى السلة">
+                <svg class="icon"><use href="#i-plus" /></svg>أضف إلى السلة
+            </a>
+        }
+        else
+        {
+            <a class="product-card__add product-card__add--details" href="@url" aria-label="تفاصيل @Model.Name">التفاصيل</a>
+        }
     </div>
 </article>

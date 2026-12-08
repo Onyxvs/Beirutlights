@@ -1,0 +1,89 @@
+@model ProductFormModel
+@{
+    var i = Model.Input;
+    var isNew = Model.Id is null;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="adm-head">
+    <h1>@(isNew ? "منتج جديد" : i.Name)</h1>
+    <div class="adm-head__actions">
+        <a class="btn btn--ghost btn--small" href="/admin/products/">كل المنتجات</a>
+        @if (!isNew) { <a class="btn btn--ghost btn--small" href="@SiteUrls.Product(i.Slug ?? "")" target="_blank" rel="noopener">عرض في المتجر</a> }
+    </div>
+</div>
+
+<form class="adm-form" method="post" enctype="multipart/form-data" action="@(isNew ? "/admin/products/new/" : $"/admin/products/{Model.Id}/")">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+
+    <section class="adm-card adm-form">
+        <h2>البيانات الأساسية</h2>
+        <label class="acc-field"><span>اسم المنتج</span><input name="Name" value="@i.Name" maxlength="300" required /><span class="acc-error">@Err("Name")</span></label>
+        <div class="adm-form__row">
+            <label class="acc-field"><span>رابط المنتج <small class="acc-field__hint">(فارغ = يُولَّد من الاسم)</small></span><input name="Slug" value="@i.Slug" maxlength="300" /><span class="acc-error">@Err("Slug")</span></label>
+            <label class="acc-field"><span>رمز المنتج (SKU)</span><input name="Sku" value="@i.Sku" maxlength="100" dir="ltr" /></label>
+        </div>
+        <label class="acc-field"><span>وصف مختصر <small class="acc-field__hint">(افصل الفقرات بسطر فارغ)</small></span><textarea name="ShortDescription" rows="3">@i.ShortDescription</textarea></label>
+        <label class="acc-field"><span>الوصف الكامل</span><textarea name="Description" rows="8">@i.Description</textarea></label>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>السعر والمخزون</h2>
+        <div class="adm-form__row--3 adm-form__row">
+            <label class="acc-field"><span>السعر (د.ا)</span><input name="RegularPrice" value="@i.RegularPrice.ToString("0.###", inv)" inputmode="decimal" dir="ltr" required /><span class="acc-error">@Err("RegularPrice")</span></label>
+            <label class="acc-field"><span>سعر التخفيض <small class="acc-field__hint">(اختياري)</small></span><input name="SalePrice" value="@i.SalePrice?.ToString("0.###", inv)" inputmode="decimal" dir="ltr" /><span class="acc-error">@Err("SalePrice")</span></label>
+            <label class="acc-field"><span>الترتيب</span><input name="SortOrder" value="@i.SortOrder" inputmode="numeric" dir="ltr" /></label>
+        </div>
+        <div class="adm-form__row">
+            <label class="acc-field"><span>حالة المخزون</span>
+                <select name="StockStatus">
+                    <option value="InStock" selected="@(i.StockStatus == StockStatus.InStock)">متوفر</option>
+                    <option value="OutOfStock" selected="@(i.StockStatus == StockStatus.OutOfStock)">نفد</option>
+                    <option value="OnBackorder" selected="@(i.StockStatus == StockStatus.OnBackorder)">طلب مسبق</option>
+                </select>
+            </label>
+            <label class="acc-field"><span>الكمية <small class="acc-field__hint">(فارغ = لا تتم متابعة المخزون)</small></span><input name="StockQuantity" value="@i.StockQuantity" inputmode="numeric" dir="ltr" /><span class="acc-error">@Err("StockQuantity")</span></label>
+        </div>
+        <div class="adm-checks">
+            <label class="acc-check"><input type="checkbox" name="IsPublished" value="true" checked="@i.IsPublished" /><input type="hidden" name="IsPublished" value="false" />ظاهر في المتجر</label>
+            <label class="acc-check"><input type="checkbox" name="IsPurchasable" value="true" checked="@i.IsPurchasable" /><input type="hidden" name="IsPurchasable" value="false" />قابل للشراء</label>
+            <label class="acc-check"><input type="checkbox" name="IsFeatured" value="true" checked="@i.IsFeatured" /><input type="hidden" name="IsFeatured" value="false" />منتج مميز</label>
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>الفئات</h2>
+        <div class="adm-checks">
+            @foreach (var c in Model.Categories)
+            {
+                <label class="acc-check"><input type="checkbox" name="CategoryIds" value="@c.Id" checked="@i.CategoryIds.Contains(c.Id)" />@c.Name</label>
+            }
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>الصور</h2>
+        @if (Model.Images.Count > 0)
+        {
+            <div class="adm-images">
+                @for (var n = 0; n < Model.Images.Count; n++)
+                {
+                    var img = Model.Images[n];
+                    <div class="adm-image">
+                        <img src="@img.ThumbnailUrl" alt="" loading="lazy" />
+                        <label class="acc-check"><input type="radio" name="MainImageId" value="@img.Id" checked="@(n == 0)" />الرئيسية</label>
+                        <label class="acc-check"><input type="checkbox" name="RemoveImageIds" value="@img.Id" />حذف</label>
+                    </div>
+                }
+            </div>
+        }
+        <label class="acc-field">
+            <span>إضافة صور <small class="acc-field__hint">(JPG أو PNG أو WebP، حتى 5 ميغابايت للصورة، @ProductsController.MaxImages صور كحد أقصى)</small></span>
+            <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple />
+            <span class="acc-error">@Err("images")</span>
+        </label>
+    </section>
+
+    <div class="adm-actions"><button class="btn" type="submit">@(isNew ? "إضافة المنتج" : "حفظ التغييرات")</button></div>
+</form>

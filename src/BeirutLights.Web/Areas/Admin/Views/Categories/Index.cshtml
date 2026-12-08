@@ -1,0 +1,32 @@
+@model List<CategoryListItem>
+<div class="adm-head">
+    <h1>الفئات</h1>
+    <div class="adm-head__actions"><a class="btn btn--small" href="/admin/categories/new/"><svg class="icon"><use href="#i-plus" /></svg>فئة جديدة</a></div>
+</div>
+<div class="adm-card adm-table-wrap">
+    <table class="adm-table">
+        <thead><tr><th>الفئة</th><th>الرابط</th><th>المنتجات</th><th>الترتيب</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var c = item.Category;
+                <tr>
+                    <td><a href="/admin/categories/@c.Id/">@c.Name</a></td>
+                    <td class="adm-muted">@c.Slug</td>
+                    <td>@item.ProductCount</td>
+                    <td>@c.SortOrder</td>
+                    <td>@(c.IsVisible ? "ظاهرة" : "مخفية")</td>
+                    <td>
+                        @if (item.ProductCount == 0)
+                        {
+                            <form method="post" action="/admin/categories/@c.Id/delete/" data-confirm="حذف الفئة «@c.Name»؟">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn--danger btn--tiny" type="submit">حذف</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

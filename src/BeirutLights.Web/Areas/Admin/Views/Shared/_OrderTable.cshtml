@@ -1,0 +1,26 @@
+@model IReadOnlyList<Order>
+@if (Model.Count == 0)
+{
+    <p class="adm-muted">لا توجد طلبات.</p>
+}
+else
+{
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead><tr><th>الطلب</th><th>التاريخ</th><th>العميل</th><th>المحافظة</th><th>الحالة</th><th>الإجمالي</th></tr></thead>
+            <tbody>
+                @foreach (var o in Model)
+                {
+                    <tr>
+                        <td><a href="/admin/orders/@o.Id/" dir="ltr">@o.Number</a></td>
+                        <td dir="ltr" class="adm-muted">@AdminText.D(o.CreatedAt)</td>
+                        <td>@o.CustomerName<br /><small class="adm-muted" dir="ltr">@Jordan.FormatMobile(o.Phone)</small></td>
+                        <td>@o.Governorate</td>
+                        <td><span class="acc-status acc-status--@o.Status">@NotificationService.StatusLabel(o.Status)</span></td>
+                        <td class="num">@CommerceAccessor.M(o.Total)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,14 @@
+@model string
+<div class="adm-head">
+    <h1>صفحات الموقع</h1>
+</div>
+<nav class="adm-tabs" aria-label="الصفحات">
+    <a href="/admin/homepage/">الصفحة الرئيسية</a>
+    <a href="/admin/pages/about/" aria-current="@(Model == "about" ? "page" : null)">من نحن</a>
+    <a href="/admin/pages/contact/" aria-current="@(Model == "contact" ? "page" : null)">تواصل معنا</a>
+    <a href="/admin/pages/shop/" aria-current="@(Model == "shop" ? "page" : null)">المتجر والمنتج</a>
+    <a href="/admin/pages/cart/" aria-current="@(Model == "cart" ? "page" : null)">السلة والطلب</a>
+    <a href="/admin/pages/account/" aria-current="@(Model == "account" ? "page" : null)">الحساب والمفضلة</a>
+    <a href="/admin/pages/layout/" aria-current="@(Model == "layout" ? "page" : null)">الهيدر والفوتر</a>
+</nav>
+<p class="adm-muted">تظهر التغييرات على الموقع فور الحفظ.</p>

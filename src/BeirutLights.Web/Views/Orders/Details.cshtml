@@ -1,0 +1,150 @@
+@model BeirutLights.Web.Data.Order
+@inject IOptions<CommerceOptions> CommerceAccessor
+@inject PageContentStore Pages
+@using BeirutLights.Web.Data
+@{
+    ViewData["BodyClass"] = "page-order";
+    var c = CommerceAccessor.Value;
+    string M(decimal v) => new Money(v, c.PricePrefix, c.PriceSuffix, Model.Currency).Display;
+    var justPlaced = ViewData["JustPlaced"] is true;
+    var steps = new (OrderStatus Status, string Label)[]
+    {
+        (OrderStatus.Pending, "تم الاستلام"), (OrderStatus.Confirmed, "تم التأكيد"), (OrderStatus.Processing, "قيد التجهيز"),
+        (OrderStatus.Shipped, "في الطريق"), (OrderStatus.Delivered, "تم التوصيل")
+    };
+    var cancelled = Model.Status == OrderStatus.Cancelled;
+    var reached = (int)Model.Status;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isOwner = signedIn && Model.UserId is not null
+        && Model.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+
+<div class="co-page">
+    <div class="wrap co-order">
+        @if (justPlaced)
+        {
+            <section class="co-thanks" aria-labelledby="thanks-title">
+                <svg class="icon"><use href="#i-check-c" /></svg>
+                @{ var co = Pages.Load<CheckoutPageContent>(CheckoutPageContent.Key); }
+                <h1 id="thanks-title">@co.ThanksTitle</h1>
+                <p>رقم طلبك <b dir="ltr">@Model.Number</b>. سنتواصل معك على <span dir="ltr">@Jordan.FormatMobile(Model.Phone)</span> لتأكيد موعد التوصيل.</p>
+                @if (!string.IsNullOrWhiteSpace(co.ThanksText))
+                {
+                    <p>@co.ThanksText</p>
+                }
+                @if (!signedIn)
+                {
+                    <p class="co-thanks__link">احتفظ بهذا الرابط لمتابعة طلبك:<br /><a href="@ViewData["ShareLink"]" dir="ltr">@ViewData["ShareLink"]</a></p>
+                }
+            </section>
+        }
+        else
+        {
+            @if (signedIn && Model.UserId is not null)
+            {
+                <p><a class="acc-link" href="/account/orders/">← طلباتي</a></p>
+            }
+            <h1 class="co-title">الطلب <span dir="ltr">@Model.Number</span></h1>
+        }
+        @if (TempData["Flash"] is string flash)
+        {
+            <p class="cart-flash" role="status">@flash</p>
+        }
+
+        <div class="co-layout">
+            <div class="co-main">
+                <section class="acc-panel" aria-labelledby="status-title">
+                    <h2 id="status-title">حالة الطلب</h2>
+                    @if (cancelled)
+                    {
+                        <p class="cart-flash cart-flash--error">تم إلغاء هذا الطلب.</p>
+                    }
+                    else
+                    {
+                        <ol class="co-track">
+                            @foreach (var step in steps)
+                            {
+                                <li class="@((int)step.Status <= reached ? "is-done" : "")" aria-current="@(step.Status == Model.Status ? "step" : null)">@step.Label</li>
+                            }
+                        </ol>
+                    }
+                    <p class="co-meta">تاريخ الطلب: <span dir="ltr">@Model.CreatedAt.ToStore().ToString("yyyy/MM/dd HH:mm")</span> · الدفع: عند الاستلام</p>
+                    @if (Model.History.Count > 1)
+                    {
+                        <ol class="co-history">
+                            @foreach (var h in Model.History)
+                            {
+                                <li><b>@NotificationService.StatusLabel(h.Status)</b> <span dir="ltr">@h.CreatedAt.ToStore().ToString("yyyy/MM/dd HH:mm")</span>@(h.Note is null ? "" : " — " + h.Note)</li>
+                            }
+                        </ol>
+                    }
+                    @if (isOwner)
+                    {
+                        <div class="co-actions">
+                            <form asp-controller="AccountOrders" asp-action="Reorder" asp-route-number="@Model.Number" method="post">
+                                <button class="btn btn--small" type="submit"><svg class="icon"><use href="#i-bag" /></svg>اطلب مرة أخرى</button>
+                            </form>
+                            @if (Model.Status == OrderStatus.Pending)
+                            {
+                                <form asp-controller="AccountOrders" asp-action="Cancel" asp-route-number="@Model.Number" method="post" data-confirm="هل تريد إلغاء الطلب @Model.Number؟">
+                                    <button class="btn btn--small btn--danger" type="submit">إلغاء الطلب</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="acc-panel" aria-labelledby="delivery-title">
+                    <h2 id="delivery-title">التوصيل إلى</h2>
+                    <p>
+                        <b>@Model.CustomerName</b> — <span dir="ltr">@Jordan.FormatMobile(Model.Phone)</span><br />
+                        @Model.Governorate، @Model.City، @Model.Street@(Model.Building is null ? "" : "، " + Model.Building)
+                        @if (Model.AddressDetails is not null) { <br />@Model.AddressDetails }
+                    </p>
+                    @if (Model.CustomerNote is not null)
+                    {
+                        <p class="co-meta">ملاحظاتك: @Model.CustomerNote</p>
+                    }
+                </section>
+            </div>
+
+            <aside class="cart-summary co-summary" aria-label="ملخص الطلب">
+                <h2>المنتجات</h2>
+                <ul class="co-items">
+                    @foreach (var i in Model.Items)
+                    {
+                        <li>
+                            <span class="co-items__media">
+                                @if (i.ImageUrl is not null) { <img src="@i.ImageUrl" width="56" height="56" alt="" loading="lazy" /> }
+                                <span class="co-items__qty">@i.Quantity</span>
+                            </span>
+                            <span class="co-items__name">@i.ProductName</span>
+                            <span class="co-items__total">@M(i.LineTotal)</span>
+                        </li>
+                    }
+                </ul>
+                <dl class="cart-totals">
+                    <div><dt>المجموع الفرعي</dt><dd>@M(Model.Subtotal)</dd></div>
+                    @if (Model.Discount > 0)
+                    {
+                        <div class="cart-totals__discount"><dt>الخصم (<span dir="ltr">@Model.CouponCode</span>)</dt><dd>− @M(Model.Discount)</dd></div>
+                    }
+                    <div><dt>التوصيل</dt><dd>@(Model.ShippingFee == 0 ? "مجاني" : M(Model.ShippingFee))</dd></div>
+                    <div class="cart-totals__total"><dt>الإجمالي</dt><dd>@M(Model.Total)</dd></div>
+                </dl>
+                <a class="btn btn--ghost" href="@SiteUrls.Shop">متابعة التسوق</a>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Confirm before cancelling (the form still works without JavaScript).
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+        f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+    });
+</script>

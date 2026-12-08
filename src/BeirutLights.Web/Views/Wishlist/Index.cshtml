@@ -1,0 +1,29 @@
+@model List<Product>
+@inject PageContentStore Pages
+@{
+    var ac = Pages.Load<AccountPageContent>(AccountPageContent.Key);
+    Layout = "~/Views/Account/_DashboardLayout.cshtml";
+}
+
+<div class="acc-main__head"><h1>@ac.WishlistTitle</h1></div>
+
+@if (Model.Count == 0)
+{
+    <div class="acc-panel acc-empty">
+        <svg class="icon"><use href="#i-heart" /></svg>
+        @if (!string.IsNullOrWhiteSpace(ac.WishlistEmptyText))
+        {
+            <p>@ac.WishlistEmptyText</p>
+        }
+        <a class="btn" href="@SiteUrls.Shop">@ac.WishlistButtonLabel</a>
+    </div>
+}
+else
+{
+    <div class="product-grid acc-wishlist">
+        @foreach (var p in Model)
+        {
+            <partial name="_ProductCard" model="p" />
+        }
+    </div>
+}

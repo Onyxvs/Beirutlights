@@ -1,0 +1,49 @@
+@model EditableCommerceSettings
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var deliverTo = Model.Checkout.EffectiveGovernorates;
+}
+<div class="adm-head"><h1>الإعدادات</h1></div>
+<div asp-validation-summary="All" class="acc-summary"></div>
+
+<form class="adm-form" method="post" action="/admin/settings/">
+    @Html.AntiForgeryToken()
+    <section class="adm-card adm-form">
+        <h2>رسوم التوصيل</h2>
+        <div class="adm-form__row">
+            <label class="acc-field"><span>الرسوم الافتراضية (د.ا)</span><input name="defaultFee" value="@Model.Shipping.DefaultFee.ToString("0.###", inv)" inputmode="decimal" dir="ltr" required /><span class="acc-error">@Err("defaultFee")</span></label>
+            <label class="acc-field"><span>توصيل مجاني للطلبات من (د.ا) <small class="acc-field__hint">(فارغ = بدون)</small></span><input name="freeThreshold" value="@Model.Shipping.FreeShippingThreshold?.ToString("0.###", inv)" inputmode="decimal" dir="ltr" /></label>
+        </div>
+        <p class="acc-field__hint">رسوم خاصة لكل محافظة (اتركها فارغة لاستخدام الرسوم الافتراضية):</p>
+        <div class="adm-fees">
+            @foreach (var g in Jordan.Governorates)
+            {
+                <label class="acc-field"><span>@g</span><input name="fee[@g]" value="@(Model.Shipping.Fees.TryGetValue(g, out var f) ? f.ToString("0.###", inv) : "")" inputmode="decimal" dir="ltr" placeholder="@Model.Shipping.DefaultFee.ToString("0.###", inv)" /></label>
+            }
+        </div>
+        <label class="acc-check"><input type="checkbox" name="isEstimate" value="true" checked="@Model.Shipping.IsEstimate" /><input type="hidden" name="isEstimate" value="false" />عرض رسوم التوصيل في السلة كـ«تقديرية»</label>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>إتمام الطلب</h2>
+        <div class="adm-checks">
+            <label class="acc-check"><input type="checkbox" name="allowGuests" value="true" checked="@Model.Checkout.AllowGuestCheckout" /><input type="hidden" name="allowGuests" value="false" />السماح بالطلب بدون حساب</label>
+            <label class="acc-check"><input type="checkbox" name="cashOnDelivery" value="true" checked="@Model.Checkout.CashOnDelivery" /><input type="hidden" name="cashOnDelivery" value="false" />الدفع عند الاستلام</label>
+        </div>
+        <p class="acc-field__hint">المحافظات التي نوصل إليها:</p>
+        <div class="adm-checks">
+            @foreach (var g in Jordan.Governorates)
+            {
+                <label class="acc-check"><input type="checkbox" name="governorates" value="@g" checked="@deliverTo.Contains(g)" />@g</label>
+            }
+        </div>
+        <span class="acc-error">@Err("governorates")</span>
+        <div class="adm-form__row">
+            <label class="acc-field"><span>بريد إشعارات الطلبات الجديدة <small class="acc-field__hint">(فارغ = بريد المتجر)</small></span><input name="notifyEmail" value="@Model.Checkout.NotifyEmail" type="email" dir="ltr" /><span class="acc-error">@Err("notifyEmail")</span></label>
+            <label class="acc-field"><span>أقصى كمية من المنتج الواحد في السلة</span><input name="maxQuantity" value="@Model.MaxQuantityPerLine" inputmode="numeric" dir="ltr" /><span class="acc-error">@Err("maxQuantity")</span></label>
+        </div>
+    </section>
+
+    <div class="adm-actions"><button class="btn" type="submit">حفظ الإعدادات</button></div>
+</form>

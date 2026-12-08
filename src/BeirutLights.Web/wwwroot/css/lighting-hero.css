@@ -38,14 +38,13 @@
 .blob--3 { --blob: var(--c3, #ffb3d1); --bd: 30px; width: 48vmax; height: 48vmax; left: 18vmax; bottom: -24vmax; opacity: .62; }
 .blob--4 { --blob: var(--c4, #ffe08a); --bd: -22px; width: 30vmax; height: 30vmax; right: 22vmax; bottom: 4vmax; opacity: .45; }
 
-/* Paper fibres: the 14 KB white-fibre tile rendered as faint blue-gray strands on the light washes */
+/* Paper fibres: a 14 KB tile of faint blue-gray strands (pre-tinted, so no filter on a full-screen layer) */
 .env__paper {
     position: absolute;
     inset: 0;
-    background: url("../images/texture/paper-fibres.webp") repeat;
+    background: url("../images/texture/paper-fibres-ink.webp") repeat;
     background-size: 320px 320px;
-    filter: brightness(.25) sepia(.4) hue-rotate(160deg);
-    opacity: .1;
+    opacity: .12;
 }
 
 /* Floating real packshots (decorative depth layer) */
@@ -171,6 +170,9 @@
     align-content: center;
     row-gap: clamp(22px, 3.2vh, 34px);
 }
+/* The video covers the hero's colour mesh, so it skips the fibre texture: a full-screen CSS background
+   there would also become the page's LCP element and is discovered only after the stylesheets load. */
+.promo .env__paper { display: none; }
 /* Only visible where the video does not cover the section (the phone layout) */
 .promo .env::after {
     content: "";
@@ -584,7 +586,7 @@ html:not(.motion) .scroll-cue { display: none; }
     height: clamp(220px, 46vh, 520px);
     overflow: hidden;
     /* Soft sunrise from the last product's lavender: lavender → pale pink → soft yellow → warm white */
-    background: linear-gradient(180deg, #f0e9ff 0%, #f6ecfb 22%, #fff0f5 42%, #fff5d9 66%, #fff8e8 82%, var(--paper) 100%);
+    background: linear-gradient(180deg, #f3eeff 0%, #f6ecfb 22%, #fff0f5 42%, #fff6de 66%, #fffaef 82%, var(--paper) 100%);
 }
 /* Fade the bottom edge into paper above the sun, so its glow never ends in a hard line */
 .dawn::after {
@@ -602,7 +604,7 @@ html:not(.motion) .scroll-cue { display: none; }
     width: min(140vw, 1600px);
     aspect-ratio: 2.4;
     border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 224, 138, .5) 45%, transparent 75%);
+    background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 230, 160, .32) 45%, transparent 75%);
     transform: translate(-50%, -50%) scale(var(--sun-s, 1));
     opacity: var(--sun-o, .8);
 }

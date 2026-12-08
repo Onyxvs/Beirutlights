@@ -1,0 +1,184 @@
+@model CartSummary
+@inject PageContentStore Pages
+@{
+    ViewData["BodyClass"] = "page-cart";
+    var gov = Model.Governorate;
+    var flash = TempData["CartFlash"] as string;
+    var flashOk = TempData["CartFlashOk"] is true;
+    var cp = Pages.Load<CartPageContent>(CartPageContent.Key);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/cart.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/cart.js" asp-append-version="true" defer></script>
+}
+
+<div class="cart-page">
+    <div class="wrap">
+        <nav class="breadcrumbs" aria-label="مسار التنقل">
+            <ol><li><a href="/">الرئيسية</a></li><li aria-current="page">@cp.Title</li></ol>
+        </nav>
+        <h1 class="cart-title">@cp.Title @if (Model.ItemCount > 0) { <small>(@Model.ItemCount @(Model.ItemCount == 1 ? "منتج" : "منتجات"))</small> }</h1>
+
+        @if (flash is not null)
+        {
+            <p class="cart-flash @(flashOk ? "" : "cart-flash--error")" role="status">
+                <svg class="icon"><use href="#@(flashOk ? "i-check-c" : "i-close")" /></svg>@flash
+            </p>
+        }
+        @foreach (var notice in Model.Notices)
+        {
+            <p class="cart-flash cart-flash--warn" role="status">@notice</p>
+        }
+
+        @if (Model.IsEmpty)
+        {
+            <div class="cart-empty">
+                <svg class="icon"><use href="#i-bag" /></svg>
+                <h2>@cp.EmptyTitle</h2>
+                @if (!string.IsNullOrWhiteSpace(cp.EmptyText))
+                {
+                    <p>@cp.EmptyText</p>
+                }
+                <a class="btn" href="@SiteUrls.Shop">@cp.EmptyButtonLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
+            </div>
+        }
+        else
+        {
+            <div class="cart-layout">
+                <section class="cart-lines" aria-label="المنتجات في السلة">
+                    @foreach (var line in Model.Lines)
+                    {
+                        var url = SiteUrls.Product(line.Slug);
+                        <article class="cart-line @(line.Available ? "" : "cart-line--unavailable")">
+                            <a class="cart-line__media" href="@url" tabindex="-1" aria-hidden="true">
+                                @if (line.ImageUrl is not null)
+                                {
+                                    <img src="@line.ImageUrl" width="96" height="96" alt="" loading="lazy" decoding="async" />
+                                }
+                            </a>
+                            <div class="cart-line__info">
+                                <h2><a href="@url">@line.Name</a></h2>
+                                <p class="cart-line__unit">
+                                    @line.UnitPrice.Display
+                                    @if (line.RegularPrice is not null)
+                                    {
+                                        <del aria-label="السعر الأصلي">@line.RegularPrice.Display</del>
+                                    }
+                                </p>
+                                @if (!line.Available)
+                                {
+                                    <p class="stock stock--out">غير متوفر حاليًا</p>
+                                }
+                            </div>
+                            <div class="cart-line__qty">
+                                @if (line.Available)
+                                {
+                                    <form class="qty-form" asp-action="Update" method="post" data-qty-form>
+                                        <input type="hidden" name="productId" value="@line.ProductId" />
+                                        <input type="hidden" name="governorate" value="@gov" />
+                                        <button type="button" class="qty-form__step" data-step="-1" aria-label="إنقاص الكمية">−</button>
+                                        <input type="number" name="quantity" value="@line.Quantity" min="1" max="@line.MaxQuantity" inputmode="numeric" aria-label="الكمية: @line.Name" />
+                                        <button type="button" class="qty-form__step" data-step="1" aria-label="زيادة الكمية">+</button>
+                                        <button type="submit" class="qty-form__save">تحديث</button>
+                                    </form>
+                                }
+                            </div>
+                            <p class="cart-line__total">@line.LineTotal.Display</p>
+                            <form class="cart-line__remove" asp-action="Remove" method="post">
+                                <input type="hidden" name="productId" value="@line.ProductId" />
+                                <input type="hidden" name="governorate" value="@gov" />
+                                <button type="submit" aria-label="إزالة @line.Name من السلة"><svg class="icon"><use href="#i-close" /></svg></button>
+                            </form>
+                        </article>
+                    }
+                    <a class="link-arrow cart-continue" href="@SiteUrls.Shop">@cp.ContinueLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
+                </section>
+
+                <aside class="cart-summary" aria-label="ملخص الطلب">
+                    <h2>@cp.SummaryTitle</h2>
+
+                    @* Coupon (an applied coupon always shows, so it can be removed) *@
+                    @if (Model.Coupon is { } coupon)
+                    {
+                        <div class="cart-coupon cart-coupon--applied @(coupon.IsValid ? "" : "cart-coupon--invalid")">
+                            <span><svg class="icon"><use href="#i-tag" /></svg><b dir="ltr">@coupon.Code</b>@(coupon.Description is null ? "" : " — " + coupon.Description)</span>
+                            <form asp-action="RemoveCoupon" method="post">
+                                <input type="hidden" name="governorate" value="@gov" />
+                                <button type="submit">إزالة</button>
+                            </form>
+                            @if (!coupon.IsValid)
+                            {
+                                <p class="cart-coupon__problem">@coupon.Problem</p>
+                            }
+                        </div>
+                    }
+                    else if (cp.ShowCoupon)
+                    {
+                        <form class="cart-coupon" asp-action="ApplyCoupon" method="post">
+                            <input type="hidden" name="governorate" value="@gov" />
+                            <label class="visually-hidden" for="coupon-code">رمز الخصم</label>
+                            <input id="coupon-code" name="code" placeholder="رمز الخصم" autocomplete="off" dir="ltr" maxlength="50" />
+                            <button class="btn btn--ghost btn--small" type="submit">تطبيق</button>
+                        </form>
+                    }
+
+                    @* Delivery estimate *@
+                    <form class="cart-gov" asp-action="Index" method="get" data-autosubmit-form>
+                        <label for="cart-governorate">التوصيل إلى</label>
+                        <select id="cart-governorate" name="governorate">
+                            <option value="" selected="@(gov is null)">اختر المحافظة</option>
+                            @foreach (var g in Jordan.Governorates)
+                            {
+                                <option value="@g" selected="@(g == gov)">@g</option>
+                            }
+                        </select>
+                        <noscript><button class="btn btn--ghost btn--small" type="submit">احسب</button></noscript>
+                    </form>
+
+                    <dl class="cart-totals">
+                        <div><dt>المجموع الفرعي</dt><dd>@Model.Subtotal.Display</dd></div>
+                        @if (Model.Discount.Amount > 0)
+                        {
+                            <div class="cart-totals__discount"><dt>الخصم</dt><dd>− @Model.Discount.Display</dd></div>
+                        }
+                        <div>
+                            <dt>التوصيل@(Model.Shipping is not null && Model.ShippingIsEstimate && Model.Shipping.Amount > 0 ? " (تقديري)" : "")</dt>
+                            <dd>
+                                @if (Model.Shipping is null) { <span class="cart-totals__hint">اختر المحافظة</span> }
+                                else if (Model.Shipping.Amount == 0) { <span class="cart-totals__free">مجاني</span> }
+                                else { @Model.Shipping.Display }
+                            </dd>
+                        </div>
+                        <div class="cart-totals__total"><dt>الإجمالي</dt><dd>@Model.Total.Display</dd></div>
+                    </dl>
+
+                    @if (Model.FreeShippingRemaining is { } remaining)
+                    {
+                        <p class="cart-note">أضف منتجات بقيمة <b>@remaining.Display</b> لتحصل على توصيل مجاني.</p>
+                    }
+
+                    @if (CartController.CheckoutAvailable && Model.CanCheckout)
+                    {
+                        <a class="btn cart-checkout" asp-controller="Checkout" asp-action="Index">@cp.CheckoutLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
+                    }
+                    else if (!Model.CanCheckout)
+                    {
+                        <p class="cart-note cart-note--warn">احذف المنتجات غير المتوفرة لإتمام الطلب.</p>
+                    }
+                    else
+                    {
+                        @* Native checkout is platform phase 4; this cart is only enabled where that's understood (Commerce:NativeCart). *@
+                        <button class="btn cart-checkout" type="button" disabled>@cp.CheckoutLabel</button>
+                        <p class="cart-note">صفحة إتمام الطلب قيد الإنشاء (المرحلة 4).</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(cp.Note))
+                    {
+                        <p class="cart-note cart-note--info">@cp.Note</p>
+                    }
+                </aside>
+            </div>
+        }
+    </div>
+</div>

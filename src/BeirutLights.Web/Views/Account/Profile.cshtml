@@ -1,0 +1,40 @@
+@model ProfileInput
+@{
+    Layout = "_DashboardLayout";
+}
+
+<div class="acc-main__head"><h1>بياناتي</h1></div>
+
+<div class="acc-panel">
+    <form class="acc-form" asp-action="Profile" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="acc-summary" role="alert"></div>
+        <div class="acc-form__row">
+            <label class="acc-field">
+                <span>الاسم الكامل</span>
+                <input asp-for="FullName" autocomplete="name" required />
+                <span asp-validation-for="FullName" class="acc-error"></span>
+            </label>
+            <label class="acc-field">
+                <span>رقم الهاتف</span>
+                <input asp-for="Phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="07XXXXXXXX" required />
+                <span asp-validation-for="Phone" class="acc-error"></span>
+            </label>
+        </div>
+        <fieldset class="acc-fieldset">
+            <legend>البريد الإلكتروني</legend>
+            <label class="acc-field">
+                <span>البريد الإلكتروني</span>
+                <input asp-for="Email" type="email" autocomplete="email" dir="ltr" required />
+                <span asp-validation-for="Email" class="acc-error"></span>
+            </label>
+            <label class="acc-field">
+                <span>كلمة المرور الحالية <small class="acc-field__hint">(مطلوبة فقط عند تغيير البريد الإلكتروني)</small></span>
+                <input asp-for="CurrentPassword" autocomplete="current-password" />
+                <span asp-validation-for="CurrentPassword" class="acc-error"></span>
+            </label>
+        </fieldset>
+        <div class="acc-form__actions">
+            <button class="btn" type="submit">حفظ التغييرات</button>
+        </div>
+    </form>
+</div>

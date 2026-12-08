@@ -1,0 +1,85 @@
+@model AboutPageContent
+@{
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    void Text(string name, string label, string? value, string? hint = null, int max = 200)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><input name="@name" value="@value" maxlength="@max" /><span class="acc-error">@Err(name)</span></label>
+    }
+    void Area(string name, string label, string? value, string? hint = null, int rows = 3)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><textarea name="@name" rows="@rows" maxlength="3000">@value</textarea><span class="acc-error">@Err(name)</span></label>
+    }
+    void Show(string name, bool value, string label = "إظهار هذا القسم")
+    {
+        <label class="acc-check adm-home__show"><input type="checkbox" name="@name" value="true" checked="@value" /><input type="hidden" name="@name" value="false" />@label</label>
+    }
+}
+<partial name="_PagesTabs" model="@("about")" />
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+
+<form class="adm-form" method="post" action="/admin/pages/about/">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form">
+        <h2>أعلى الصفحة والنص</h2>
+        <div class="adm-form__row">
+            @{ Text("Eyebrow", "السطر الصغير", Model.Eyebrow, "فارغ = بدون", 80); }
+            @{ Text("Title", "العنوان", Model.Title, max: 200); }
+        </div>
+        @{ Area("Body", "النص", Model.Body, "اترك سطرًا فارغًا بين الفقرات؛ الفقرة الأولى تظهر بخط أكبر", 9); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>رسالتنا ورؤيتنا</h2>
+        @{ Show("ShowMissionVision", Model.ShowMissionVision); }
+        <div class="adm-form__row">
+            <div class="adm-form">
+                @{ Text("Mission.Title", "العنوان الأول", Model.Mission.Title, "فارغ = إخفاء", 60); }
+                @{ Area("Mission.Text", "النص", Model.Mission.Text, rows: 5); }
+            </div>
+            <div class="adm-form">
+                @{ Text("Vision.Title", "العنوان الثاني", Model.Vision.Title, "فارغ = إخفاء", 60); }
+                @{ Area("Vision.Text", "النص", Model.Vision.Text, rows: 5); }
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>تخصصاتنا (البطاقات الأربع)</h2>
+        @{ Show("ShowSpecialties", Model.ShowSpecialties); }
+        @{ Text("SpecialtiesTitle", "عنوان القسم", Model.SpecialtiesTitle); }
+        @for (var i = 0; i < Model.Pillars.Count; i++)
+        {
+            var p = Model.Pillars[i];
+            <fieldset class="adm-home__group">
+                <legend>البطاقة @(i + 1)</legend>
+                @{ Text($"Pillars[{i}].Title", "العنوان", p.Title, "فارغ = إخفاء البطاقة", 80); }
+                @{ Area($"Pillars[{i}].Text", "النص", p.Text, rows: 3); }
+                <div class="adm-form__row">
+                    @{ Text($"Pillars[{i}].LinkLabel", "نص الرابط", p.LinkLabel, "فارغ = بدون رابط", 40); }
+                    @{ Text($"Pillars[{i}].LinkUrl", "الرابط", Uri.UnescapeDataString(p.LinkUrl ?? ""), "مثل /shop/", 300); }
+                </div>
+            </fieldset>
+        }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>الشريط الختامي</h2>
+        @{ Show("ShowCta", Model.ShowCta); }
+        @{ Text("CtaTitle", "العنوان", Model.CtaTitle, max: 200); }
+        <div class="adm-form__row">
+            @{ Text("CtaLabel", "نص الزر", Model.CtaLabel, "فارغ = بدون زر", 40); }
+            @{ Text("CtaUrl", "رابط الزر", Model.CtaUrl, max: 300); }
+        </div>
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ صفحة «من نحن»</button>
+        <a class="btn btn--ghost" href="/about-us/" target="_blank" rel="noopener">عرض الصفحة</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/pages/about/reset/" onsubmit="return confirm('إرجاع نص صفحة «من نحن» إلى الأصل؟');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع الصفحة إلى نصها الأصلي</button>
+</form>

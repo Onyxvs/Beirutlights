@@ -1,0 +1,28 @@
+@model List<BeirutLights.Web.Data.Notification>
+@{
+    Layout = "~/Views/Account/_DashboardLayout.cshtml";
+}
+
+<div class="acc-main__head"><h1>الإشعارات</h1></div>
+
+@if (Model.Count == 0)
+{
+    <div class="acc-panel acc-empty">
+        <svg class="icon"><use href="#i-bell" /></svg>
+        <p>لا توجد إشعارات. سنخبرك هنا بكل تحديث على طلباتك.</p>
+    </div>
+}
+else
+{
+    <ol class="acc-notes">
+        @foreach (var n in Model)
+        {
+            <li class="acc-note @(n.ReadAt is null ? "acc-note--unread" : "")">
+                <b>@n.Title</b>
+                @if (n.Body is not null) { <p>@n.Body</p> }
+                <time datetime="@n.CreatedAt.ToString("o")" dir="ltr">@n.CreatedAt.ToStore().ToString("yyyy/MM/dd HH:mm")</time>
+                @if (n.Url is not null && Url.IsLocalUrl(n.Url)) { <a href="@n.Url">عرض التفاصيل</a> }
+            </li>
+        }
+    </ol>
+}

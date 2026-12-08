@@ -1,0 +1,45 @@
+@model LoginInput
+@inject PageContentStore Pages
+@{
+    var ac = Pages.Load<AccountPageContent>(AccountPageContent.Key);
+    ViewData["BodyClass"] = "page-account";
+}
+@section Styles { <partial name="_AuthStyles" /> }
+
+<div class="acc-page">
+    <div class="acc-auth">
+        <header class="acc-auth__head">
+            <h1>@ac.LoginTitle</h1>
+            @if (!string.IsNullOrWhiteSpace(ac.LoginLead))
+            {
+                <p>@ac.LoginLead</p>
+            }
+        </header>
+        @if (TempData["Flash"] is string flash)
+        {
+            <p class="acc-flash" role="status"><svg class="icon"><use href="#i-check-c" /></svg>@flash</p>
+        }
+        <div class="acc-card">
+            <form class="acc-form" asp-action="Login" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" class="acc-summary" role="alert"></div>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <label class="acc-field">
+                    <span>البريد الإلكتروني</span>
+                    <input asp-for="Email" type="email" autocomplete="email" dir="ltr" required />
+                    <span asp-validation-for="Email" class="acc-error"></span>
+                </label>
+                <label class="acc-field">
+                    <span>كلمة المرور</span>
+                    <input asp-for="Password" autocomplete="current-password" required />
+                    <span asp-validation-for="Password" class="acc-error"></span>
+                </label>
+                <div class="acc-form__actions">
+                    <label class="acc-check"><input asp-for="RememberMe" /> تذكرني على هذا الجهاز</label>
+                    <a class="acc-link" asp-action="ForgotPassword">نسيت كلمة المرور؟</a>
+                </div>
+                <button class="btn" type="submit">تسجيل الدخول</button>
+            </form>
+        </div>
+        <p class="acc-auth__alt">ليس لديك حساب؟ <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">أنشئ حسابًا جديدًا</a></p>
+    </div>
+</div>

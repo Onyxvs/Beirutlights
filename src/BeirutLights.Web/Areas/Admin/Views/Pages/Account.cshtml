@@ -1,0 +1,61 @@
+@model AccountPageContent
+@{
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    void Text(string name, string label, string? value, string? hint = null, int max = 80)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><input name="@name" value="@value" maxlength="@max" /><span class="acc-error">@Err(name)</span></label>
+    }
+    void Area(string name, string label, string? value, string? hint = null)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><textarea name="@name" rows="2" maxlength="3000">@value</textarea><span class="acc-error">@Err(name)</span></label>
+    }
+}
+<partial name="_PagesTabs" model="@("account")" />
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+<p class="adm-muted">أسماء حقول النماذج ورسائل الأخطاء وشروط كلمة المرور ثابتة.</p>
+
+<form class="adm-form" method="post" action="/admin/pages/account/">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form">
+        <h2>تسجيل الدخول وإنشاء حساب</h2>
+        <div class="adm-form__row">
+            @{ Text("LoginTitle", "عنوان تسجيل الدخول", Model.LoginTitle); }
+            @{ Text("LoginLead", "السطر تحته", Model.LoginLead, "فارغ = بدون", 200); }
+        </div>
+        <div class="adm-form__row">
+            @{ Text("RegisterTitle", "عنوان إنشاء حساب", Model.RegisterTitle); }
+            @{ Text("RegisterLead", "السطر تحته", Model.RegisterLead, "فارغ = بدون", 200); }
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>حسابي (نظرة عامة)</h2>
+        <div class="adm-form__row">
+            @{ Text("Greeting", "الترحيب", Model.Greeting, "يليه الاسم الأول للعميل", 40); }
+            @{ Text("ShopButtonLabel", "زر التسوق", Model.ShopButtonLabel, max: 40); }
+        </div>
+        @{ Area("Notice", "ملاحظة أعلى الصفحة", Model.Notice, "فارغ = إخفاء، مثل: خصم ١٠٪ على طلبك القادم برمز WELCOME10"); }
+        @{ Area("OrdersEmptyText", "«طلباتي» عندما لا توجد طلبات", Model.OrdersEmptyText, "فارغ = بدون نص"); }
+        @{ Area("AddressesEmptyText", "«عناويني» عندما لا توجد عناوين", Model.AddressesEmptyText, "فارغ = بدون نص"); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>المفضلة</h2>
+        <div class="adm-form__row">
+            @{ Text("WishlistTitle", "العنوان", Model.WishlistTitle, "يظهر أيضًا في قائمة الحساب", 40); }
+            @{ Text("WishlistButtonLabel", "نص الزر عندما تكون فارغة", Model.WishlistButtonLabel, max: 40); }
+        </div>
+        @{ Area("WishlistEmptyText", "النص عندما تكون فارغة", Model.WishlistEmptyText, "فارغ = بدون"); }
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ الحساب والمفضلة</button>
+        <a class="btn btn--ghost" href="/account/login/" target="_blank" rel="noopener">عرض تسجيل الدخول</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/pages/account/reset/" onsubmit="return confirm('إرجاع نصوص الحساب والمفضلة إلى الأصل؟');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع الحساب والمفضلة إلى الأصل</button>
+</form>

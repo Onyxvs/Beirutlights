@@ -1,0 +1,65 @@
+@model ContactPageEditModel
+@{
+    var pg = Model.Page;
+    var d = Model.Details;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    void Text(string name, string label, string? value, string? hint = null, int max = 200, bool ltr = false, bool locked = false)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><input name="@name" value="@value" maxlength="@max" dir="@(ltr ? "ltr" : null)" disabled="@locked" /><span class="acc-error">@Err(name)</span></label>
+    }
+}
+<partial name="_PagesTabs" model="@("contact")" />
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+
+<form class="adm-form" method="post" action="/admin/pages/contact/">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form">
+        <h2>عناوين الصفحة</h2>
+        <div class="adm-form__row">
+            @{ Text("Page.Eyebrow", "السطر الصغير", pg.Eyebrow, "فارغ = بدون", 80); }
+            @{ Text("Page.Title", "العنوان", pg.Title, max: 120); }
+        </div>
+        <label class="acc-field"><span>النص تحت العنوان <small class="acc-field__hint">(فارغ = بدون)</small></span><textarea name="Page.Lead" rows="3" maxlength="3000">@pg.Lead</textarea></label>
+        <div class="adm-form__row adm-form__row--3">
+            @{ Text("Page.PhoneTitle", "عنوان بطاقة الهاتف", pg.PhoneTitle, max: 60); }
+            @{ Text("Page.EmailTitle", "عنوان بطاقة البريد", pg.EmailTitle, max: 60); }
+            @{ Text("Page.LocationTitle", "عنوان بطاقة الموقع", pg.LocationTitle, max: 60); }
+        </div>
+        <div class="adm-form__row">
+            @{ Text("Page.MapLinkLabel", "نص رابط الخريطة", pg.MapLinkLabel, max: 60); }
+            @{ Text("Page.SocialTitle", "عنوان روابط التواصل الاجتماعي", pg.SocialTitle, max: 60); }
+        </div>
+        <label class="acc-check adm-home__show"><input type="checkbox" name="Page.ShowSocial" value="true" checked="@pg.ShowSocial" /><input type="hidden" name="Page.ShowSocial" value="false" />إظهار روابط التواصل الاجتماعي</label>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>بيانات التواصل مع المتجر</h2>
+        <p class="acc-field__hint">تظهر في كل الموقع: أعلى الصفحة وأسفلها، الصفحة الرئيسية، صفحة التواصل، زر واتساب، ورسائل البريد للعملاء.
+            @if (!Model.CanEditDetails) { <b>يمكن لمدير النظام فقط تعديل هذه البيانات.</b> }</p>
+        <div class="adm-form__row">
+            @{ Text("Details.Phone", "الهاتف / واتساب", d.Phone, "مع رمز الدولة، مثل +962 7 9773 3665", 30, ltr: true, locked: !Model.CanEditDetails); }
+            @{ Text("Details.AddressAr", "العنوان", d.AddressAr, max: 200, locked: !Model.CanEditDetails); }
+        </div>
+        <div class="adm-form__row">
+            @{ Text("Details.Email", "البريد الإلكتروني", d.Email, max: 120, ltr: true, locked: !Model.CanEditDetails); }
+            @{ Text("Details.SecondaryEmail", "بريد ثانٍ", d.SecondaryEmail, "فارغ = بدون", 120, ltr: true, locked: !Model.CanEditDetails); }
+        </div>
+        @{ Text("Details.MapUrl", "رابط الخريطة (Google Maps)", d.MapUrl, "فارغ = بدون خريطة", 1000, ltr: true, locked: !Model.CanEditDetails); }
+        <div class="adm-form__row adm-form__row--3">
+            @{ Text("Details.FacebookUrl", "فيسبوك", d.FacebookUrl, "فارغ = إخفاء", 300, ltr: true, locked: !Model.CanEditDetails); }
+            @{ Text("Details.InstagramUrl", "إنستغرام", d.InstagramUrl, "فارغ = إخفاء", 300, ltr: true, locked: !Model.CanEditDetails); }
+            @{ Text("Details.XUrl", "إكس (تويتر)", d.XUrl, "فارغ = إخفاء", 300, ltr: true, locked: !Model.CanEditDetails); }
+        </div>
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ صفحة «تواصل معنا»</button>
+        <a class="btn btn--ghost" href="/contact/" target="_blank" rel="noopener">عرض الصفحة</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/pages/contact/reset/" onsubmit="return confirm('إرجاع عناوين صفحة «تواصل معنا» إلى الأصل؟ (بيانات التواصل لا تتغير)');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع العناوين إلى نصها الأصلي</button>
+</form>

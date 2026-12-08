@@ -25,8 +25,7 @@ public sealed record Floater(string Src, int Width, int Height, bool Far, string
 
 /// <summary>
 /// The brand's promotional video, re-encoded for the web without its audio track (1080p for wide screens,
-/// 720p for laptops and tablets, 480p for phones). The poster is the clip's closing frame, which shows the
-/// packs together.
+/// 720p for laptops and tablets, 480p for phones). The poster is the frame the clip opens on.
 /// </summary>
 public sealed record PromoVideo(
     string HdSrc, string Src, string MobileSrc, string LargePoster, string Poster, string MobilePoster,
@@ -45,37 +44,40 @@ public static class SceneArt
 {
     private static SceneImage Pack(string name, int w, int h) => new($"/images/scene/{name}", [640, 960, 1400], w, h);
 
-    /// <summary>Hero and close-up product: العراقة – 180 (gold packaging matches the palette).</summary>
+    /// <summary>Hero and close-up product: ماستر – 340 (blue packaging matches the palette).</summary>
     public static readonly SceneBeat Hero = new(
-        1798,
-        Pack("araqa-180-open", 1400, 1176),
-        "#ffd27a",
-        "ذهبي دافئ",
+        1857,
+        Pack("master-340-open", 1400, 1302),
+        "#7cc9ff",
+        "أزرق منعش",
         [
-            "مقاس كبير ١٨ × ١٩ سم",
+            "مقاس كبير ٢١ × ١٩ سم",
             "سليلوز طبيعي غير معاد تدويره",
             "معقمة بتقنية الأشعة فوق البنفسجية",
-            "١٠ باكيتات · ١٨٠ منديلًا في كل باكيت"
+            "١٠ عبوات · ٣٤٠ منديلًا في كل عبوة"
         ],
-        new("#fff8f1", "#fff5cc", "#ffd98a", "#a6eef5", "#ffc4d6", "#ffe7a3"));
+        new("#eff8ff", "#dff2ff", "#8fcbff", "#9fe8e0", "#c3d4ff", "#ffd9c7"));
 
     /// <summary>
-    /// Homepage hero video. It features Master and فيروز packs; فيروز – 500 (ID 1209) is the clearly
-    /// identifiable catalog product, so the hero links to it. Colours are sampled from the video's backgrounds,
-    /// so the section blends into the video where it fades out.
+    /// Homepage hero video: a warm lifestyle montage (living room, kitchen, bathroom, dining table,
+    /// gifting and a closing hero shot) built from the brand's own packaging and product photography.
+    /// The Freez carton (فريز – 500, ID 510) is the pack on screen, so the hero links to it.
+    /// The poster is the frame the clip opens on, so the first paint and the first frame of the
+    /// video are the same picture and the swap is invisible.
     /// </summary>
     public static readonly PromoVideo Promo = new(
-        "/video/beirut-lights-promo-1080.mp4",
-        "/video/beirut-lights-promo-720.mp4",
-        "/video/beirut-lights-promo-480.mp4",
-        "/video/beirut-lights-promo-poster-1920.webp",
-        "/video/beirut-lights-promo-poster-1280.webp",
-        "/video/beirut-lights-promo-poster-854.webp",
-        1280, 720, 1209,
-        new("#fffefc", "#fff8f1", "#9fe8e0", "#ffc9bc", "#d9ccff", "#a6eef5"));
+        "/video/beirut-lights-lifestyle-1080.mp4",
+        "/video/beirut-lights-lifestyle-720.mp4",
+        "/video/beirut-lights-lifestyle-480.mp4",
+        "/video/beirut-lights-lifestyle-poster-1920.webp",
+        "/video/beirut-lights-lifestyle-poster-1280.webp",
+        "/video/beirut-lights-lifestyle-poster-854.webp",
+        1280, 720, 510,
+        // Base2 is the spotlight's Base1, so the hero always fades into the scene that follows it.
+        new("#fff8ef", Hero.Palette.Base1, "#f0c9a8", "#f6dcc4", "#e7d3b8", "#d9e8dd"));
 
-    /// <summary>Close-up colours the hero shifts into while scrolling (warmer, matching the gold packaging).</summary>
-    public static readonly Palette HeroCloseUp = new("#fff5cc", "#ffe4dd", "#ffd27a", "#ffb9a8", "#d8c8ff", "#9ee8da");
+    /// <summary>Close-up colours the hero shifts into while scrolling (cooler blues, matching the ماستر packaging).</summary>
+    public static readonly Palette HeroCloseUp = new("#dff2ff", "#d6ecff", "#8fcbff", "#a8d8ff", "#c9c4ff", "#9ee8da");
 
     /// <summary>Finale colours.</summary>
     public static readonly Palette Finale = new("#ddf8f0", "#fffefc", "#a3eadf", "#ffc9d8", "#a6e4f7", "#ffe59e");

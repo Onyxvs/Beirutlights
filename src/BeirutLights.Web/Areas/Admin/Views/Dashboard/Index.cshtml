@@ -1,0 +1,66 @@
+@model DashboardModel
+@{
+    var max = Math.Max(1m, Model.Last14Days.Max(d => d.Revenue));
+}
+<div class="adm-head"><h1>نظرة عامة</h1></div>
+
+<div class="adm-stats">
+    <div class="adm-stat"><span>مبيعات اليوم</span><b>@CommerceAccessor.M(Model.RevenueToday)</b><small>@Model.OrdersToday طلبات</small></div>
+    <div class="adm-stat"><span>آخر 30 يومًا</span><b>@CommerceAccessor.M(Model.Revenue30)</b><small>@Model.Orders30 طلبات · المتوسط @CommerceAccessor.M(Model.AverageOrder30)</small></div>
+    <a class="adm-stat @(Model.PendingOrders > 0 ? "adm-stat--alert" : "")" href="/admin/orders/?status=Pending"><span>بانتظار التأكيد</span><b>@Model.PendingOrders</b><small>طلبات جديدة</small></a>
+    <div class="adm-stat"><span>العملاء</span><b>@Model.CustomersTotal</b><small>+@Model.NewCustomers30 خلال 30 يومًا</small></div>
+</div>
+
+<section class="adm-card" aria-labelledby="sales-chart">
+    <h2 id="sales-chart">المبيعات خلال آخر 14 يومًا</h2>
+    <div class="adm-chart" role="img" aria-label="المبيعات اليومية: @string.Join("، ", Model.Last14Days.Select(d => $"{d.Day:MM/dd} {d.Revenue:0.00}"))">
+        @foreach (var d in Model.Last14Days)
+        {
+            <div class="adm-chart__bar" title="@d.Day.ToString("yyyy/MM/dd"): @CommerceAccessor.M(d.Revenue) (@d.Orders)">
+                <i style="height:@((int)Math.Round(d.Revenue / max * 150))px"></i>
+                <small dir="ltr">@d.Day.ToString("dd/MM")</small>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="adm-grid">
+    <section class="adm-card" aria-labelledby="top-products">
+        <h2 id="top-products">الأكثر مبيعًا (30 يومًا)</h2>
+        @if (Model.TopProducts.Count == 0) { <p class="adm-muted">لا توجد مبيعات بعد.</p> }
+        else
+        {
+            <table class="adm-table">
+                <thead><tr><th>المنتج</th><th>الكمية</th><th>المبيعات</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.TopProducts)
+                    {
+                        <tr><td><a href="/admin/products/@t.ProductId/">@t.Name</a></td><td>@t.Quantity</td><td class="num">@CommerceAccessor.M(t.Revenue)</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="adm-card" aria-labelledby="low-stock">
+        <h2 id="low-stock">مخزون منخفض</h2>
+        @if (Model.LowStock.Count == 0) { <p class="adm-muted">لا توجد منتجات بمخزون منخفض. (يُتابع المخزون للمنتجات التي حُددت كميتها.)</p> }
+        else
+        {
+            <table class="adm-table">
+                <thead><tr><th>المنتج</th><th>المتبقي</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.LowStock)
+                    {
+                        <tr><td><a href="/admin/products/@p.Id/">@p.Name</a></td><td class="num">@(p.Status == StockStatus.OutOfStock ? "نفد" : p.Quantity?.ToString())</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>
+
+<section class="adm-card" aria-labelledby="latest-orders">
+    <div class="adm-head"><h2 id="latest-orders">أحدث الطلبات</h2><a class="acc-link" href="/admin/orders/">كل الطلبات</a></div>
+    <partial name="_OrderTable" model="Model.RecentOrders" />
+</section>

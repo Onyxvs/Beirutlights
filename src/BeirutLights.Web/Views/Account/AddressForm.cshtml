@@ -1,0 +1,78 @@
+@model AddressFormModel
+@{
+    Layout = "_DashboardLayout";
+    var input = Model.Input;
+    var isNew = Model.Id is null;
+}
+
+<div class="acc-main__head">
+    <h1>@(isNew ? "عنوان جديد" : "تعديل العنوان")</h1>
+    <a class="acc-link" asp-action="Addresses">العودة إلى العناوين</a>
+</div>
+
+<div class="acc-panel">
+    <form class="acc-form" method="post" novalidate
+          action="@(isNew ? Url.Action("NewAddress") : Url.Action("EditAddress", new { id = Model.Id }))">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="acc-summary" role="alert"></div>
+        <label class="acc-field">
+            <span>اسم العنوان</span>
+            <input name="Label" value="@input.Label" maxlength="50" placeholder="المنزل، العمل…" required />
+            <span class="acc-error">@ViewData.ModelState["Label"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+        </label>
+        <div class="acc-form__row">
+            <label class="acc-field">
+                <span>اسم المستلم</span>
+                <input name="RecipientName" value="@input.RecipientName" maxlength="150" autocomplete="name" required />
+                <span class="acc-error">@ViewData.ModelState["RecipientName"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </label>
+            <label class="acc-field">
+                <span>رقم الهاتف</span>
+                <input name="Phone" value="@input.Phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="07XXXXXXXX" required />
+                <span class="acc-error">@ViewData.ModelState["Phone"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </label>
+        </div>
+        <div class="acc-form__row">
+            <label class="acc-field">
+                <span>المحافظة</span>
+                <select name="Governorate" required>
+                    @foreach (var g in Jordan.Governorates)
+                    {
+                        <option value="@g" selected="@(g == input.Governorate)">@g</option>
+                    }
+                </select>
+                <span class="acc-error">@ViewData.ModelState["Governorate"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </label>
+            <label class="acc-field">
+                <span>المدينة / المنطقة</span>
+                <input name="City" value="@input.City" maxlength="100" placeholder="مثل: خلدا، الصويفية" required />
+                <span class="acc-error">@ViewData.ModelState["City"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </label>
+        </div>
+        <div class="acc-form__row">
+            <label class="acc-field">
+                <span>الشارع</span>
+                <input name="Street" value="@input.Street" maxlength="200" autocomplete="address-line1" required />
+                <span class="acc-error">@ViewData.ModelState["Street"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </label>
+            <label class="acc-field">
+                <span>رقم البناية / الطابق <small class="acc-field__hint">(اختياري)</small></span>
+                <input name="Building" value="@input.Building" maxlength="100" autocomplete="address-line2" />
+                <span class="acc-error">@ViewData.ModelState["Building"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </label>
+        </div>
+        <label class="acc-field">
+            <span>تفاصيل إضافية <small class="acc-field__hint">(اختياري: معلم قريب، رقم الشقة…)</small></span>
+            <textarea name="Details" maxlength="500">@input.Details</textarea>
+            <span class="acc-error">@ViewData.ModelState["Details"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+        </label>
+        <label class="acc-check">
+            <input type="checkbox" name="IsDefault" value="true" checked="@input.IsDefault" />
+            <input type="hidden" name="IsDefault" value="false" />
+            اجعله عنوان التوصيل الافتراضي
+        </label>
+        <div class="acc-form__actions">
+            <button class="btn" type="submit">@(isNew ? "إضافة العنوان" : "حفظ العنوان")</button>
+        </div>
+    </form>
+</div>

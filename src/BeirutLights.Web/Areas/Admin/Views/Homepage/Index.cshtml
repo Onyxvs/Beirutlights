@@ -1,0 +1,306 @@
+@model HomepageEditModel
+@{
+    var c = Model.Content;
+    var products = Model.Products;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+
+    void Text(string name, string label, string? value, string? hint = null, bool required = false, int max = 200)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><input name="@name" value="@value" maxlength="@max" required="@required" /><span class="acc-error">@Err(name)</span></label>
+    }
+    void Area(string name, string label, string? value, string? hint = null, int rows = 3)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><textarea name="@name" rows="@rows" maxlength="1500">@value</textarea><span class="acc-error">@Err(name)</span></label>
+    }
+    void Show(string name, bool value)
+    {
+        <label class="acc-check adm-home__show"><input type="checkbox" name="@name" value="true" checked="@value" /><input type="hidden" name="@name" value="false" />إظهار هذا القسم</label>
+    }
+    void Picture(string input, string reset, string? current, string defaultLabel)
+    {
+        <div class="adm-home__pic">
+            @if (current is not null)
+            {
+                <img src="@current" alt="" />
+                <label class="acc-check"><input type="checkbox" name="@reset" value="true" />إرجاع الصورة الأصلية</label>
+            }
+            else
+            {
+                <span class="adm-muted">@defaultLabel</span>
+            }
+            <label class="acc-field"><span>صورة جديدة <small class="acc-field__hint">(JPG أو PNG أو WebP، حتى 5 ميغابايت)</small></span><input type="file" name="@input" accept="image/jpeg,image/png,image/webp" /><span class="acc-error">@Err(input)</span></label>
+        </div>
+    }
+    void VideoUpload(string input, string reset, string? current)
+    {
+        <div class="adm-home__pic">
+            @if (current is not null)
+            {
+                <video src="@current" controls muted playsinline preload="metadata"></video>
+                <label class="acc-check"><input type="checkbox" name="@reset" value="true" />حذف هذا الفيديو</label>
+            }
+            else
+            {
+                <span class="adm-muted">لم يُرفع فيديو بعد.</span>
+            }
+            <label class="acc-field"><span>فيديو جديد <small class="acc-field__hint">(MP4 أو WebM، حتى @(ImageUploads.MaxVideoBytes / 1024 / 1024) ميغابايت. الأفضل: MP4 بعرض ١٩٢٠ بكسل، بدون صوت، ١٠–٣٠ ثانية، وأقل من ٢٠ ميغابايت ليفتح بسرعة على الجوال)</small></span><input type="file" name="@input" accept="video/mp4,video/webm" /><span class="acc-error">@Err(input)</span></label>
+        </div>
+    }
+    void Picker(string name, List<int> picked, string automatic)
+    {
+        // Picked products first, in their saved order, then the rest of the catalog.
+        var ordered = picked.Select(id => products.FirstOrDefault(p => p.Id == id)).OfType<Product>()
+            .Concat(products.Where(p => !picked.Contains(p.Id)));
+        <p class="acc-field__hint">اختر المنتجات التي تظهر هنا. بدون اختيار: @automatic</p>
+        <div class="adm-home__products">
+            @foreach (var p in ordered)
+            {
+                <label class="adm-home__product">
+                    <input type="checkbox" name="@name" value="@p.Id" checked="@picked.Contains(p.Id)" />
+                    @if (p.MainImage is not null) { <img src="@p.MainImage.Thumbnail" alt="" loading="lazy" /> }
+                    <span>@p.Name<small>@p.Price.Display@(p.InStock ? "" : " · غير متوفر")</small></span>
+                </label>
+            }
+        </div>
+    }
+}
+<div class="adm-head">
+    <h1>صفحات الموقع</h1>
+    <div class="adm-head__actions">
+        <a class="btn btn--ghost btn--small" href="/" target="_blank" rel="noopener">عرض الصفحة الرئيسية</a>
+    </div>
+</div>
+<nav class="adm-tabs" aria-label="الصفحات">
+    <a href="/admin/homepage/" aria-current="page">الصفحة الرئيسية</a>
+    <a href="/admin/pages/about/">من نحن</a>
+    <a href="/admin/pages/contact/">تواصل معنا</a>
+    <a href="/admin/pages/shop/">المتجر والمنتج</a>
+    <a href="/admin/pages/cart/">السلة والطلب</a>
+    <a href="/admin/pages/account/">الحساب والمفضلة</a>
+    <a href="/admin/pages/layout/">الهيدر والفوتر</a>
+</nav>
+<p class="adm-muted">عدّل نصوص الصفحة الرئيسية وصورها والمنتجات الظاهرة فيها. تظهر التغييرات على الموقع فور الحفظ.</p>
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+
+<form class="adm-form" method="post" action="/admin/homepage/" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form" id="hero">
+        <h2>الواجهة (أعلى الصفحة)</h2>
+        @{ Text("Hero.Eyebrow", "السطر الصغير فوق العنوان", c.Hero.Eyebrow, "فارغ = بدون"); }
+        <div class="adm-form__row adm-form__row--3">
+            @{ Text("Hero.TitleStart", "العنوان – بداية", c.Hero.TitleStart, max: 60); }
+            @{ Text("Hero.TitleHighlight", "الكلمة الملوّنة", c.Hero.TitleHighlight, max: 60); }
+            @{ Text("Hero.TitleEnd", "العنوان – السطر الثاني", c.Hero.TitleEnd, max: 60); }
+        </div>
+        @{ Area("Hero.Text", "النص تحت العنوان", c.Hero.Text, rows: 2); }
+        <div class="adm-form__row">
+            @{ Text("Hero.PrimaryLabel", "الزر الرئيسي – النص", c.Hero.PrimaryLabel, required: true, max: 40); }
+            @{ Text("Hero.PrimaryUrl", "الزر الرئيسي – الرابط", c.Hero.PrimaryUrl, "مثل /shop/", max: 300); }
+        </div>
+        <div class="adm-form__row">
+            @{ Text("Hero.SecondaryLabel", "الزر الثاني – النص", c.Hero.SecondaryLabel, "فارغ = بدون", max: 40); }
+            @{ Text("Hero.SecondaryUrl", "الزر الثاني – الرابط", c.Hero.SecondaryUrl, "مثل #contact", max: 300); }
+        </div>
+        <label class="acc-field"><span>المنتج المرتبط بالفيديو <small class="acc-field__hint">(يظهر تحت الأزرار مع زر الإضافة للسلة)</small></span>
+            <select name="Hero.FeaturedProductId">
+                <option value="">— بدون —</option>
+                @foreach (var p in products)
+                {
+                    <option value="@p.Id" selected="@(c.Hero.FeaturedProductId == p.Id)">@p.Name</option>
+                }
+            </select>
+        </label>
+        <h3 class="adm-home__sub">خلفية الواجهة</h3>
+        <div class="adm-home__media" role="radiogroup" aria-label="خلفية الواجهة">
+            <label class="acc-check"><input type="radio" name="Hero.Media" value="@HeroMedia.Brand" checked="@(c.Hero.Media == HeroMedia.Brand)" />فيديو العلامة الأصلي</label>
+            <label class="acc-check"><input type="radio" name="Hero.Media" value="@HeroMedia.Video" checked="@(c.Hero.Media == HeroMedia.Video)" />فيديو أرفعه</label>
+            <label class="acc-check"><input type="radio" name="Hero.Media" value="@HeroMedia.Image" checked="@(c.Hero.Media == HeroMedia.Image)" />صورة ثابتة</label>
+        </div>
+        <div class="adm-form__row">
+            <div>
+                <h4 class="adm-home__sub">الفيديو</h4>
+                @{ VideoUpload("heroVideo", "resetHeroVideo", c.Hero.Video); }
+            </div>
+            <div>
+                <h4 class="adm-home__sub">الصورة</h4>
+                @{ Picture("heroImage", "resetHeroImage", c.Hero.Image, "لم تُرفع صورة. تُعرض عند اختيار «صورة ثابتة»، وتكون غلافًا للفيديو المرفوع حتى يبدأ تشغيله."); }
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>تسوّق حسب الأصناف</h2>
+        @{ Show("Categories.Show", c.Categories.Show); }
+        <div class="adm-form__row">
+            @{ Text("Categories.Title", "العنوان", c.Categories.Title); }
+            @{ Text("Categories.Subtitle", "النص الفرعي", c.Categories.Subtitle, "فارغ = بدون"); }
+        </div>
+        <p class="acc-field__hint">الأصناف نفسها تُدار من صفحة <a href="/admin/categories/">الفئات</a>.</p>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>لافتة العروض</h2>
+        @{ Show("Offer.Show", c.Offer.Show); }
+        @{ Area("Offer.Title", "العنوان", c.Offer.Title, "سطر جديد = سطر جديد في الصفحة", rows: 2); }
+        @{ Text("Offer.Text", "النص", c.Offer.Text, "فارغ = بدون", max: 300); }
+        <div class="adm-form__row">
+            @{ Text("Offer.ButtonLabel", "نص الزر", c.Offer.ButtonLabel, max: 40); }
+            @{ Text("Offer.ButtonUrl", "رابط الزر", Uri.UnescapeDataString(c.Offer.ButtonUrl ?? ""), max: 300); }
+        </div>
+        <h3 class="adm-home__sub">الخلفية</h3>
+        <div class="adm-home__media" role="radiogroup" aria-label="خلفية لافتة العروض">
+            <label class="acc-check"><input type="radio" name="Offer.Media" value="@HeroMedia.Image" checked="@(c.Offer.Media == HeroMedia.Image)" />صورة</label>
+            <label class="acc-check"><input type="radio" name="Offer.Media" value="@HeroMedia.Video" checked="@(c.Offer.Media == HeroMedia.Video)" />فيديو</label>
+        </div>
+        <div class="adm-form__row">
+            <div>
+                <h4 class="adm-home__sub">الصورة</h4>
+                @{ Picture("offerImage", "resetOfferImage", c.Offer.Image, "الصورة الأصلية: يد تسحب منديلًا من عبوة ماستر المعلّقة. تبقى غلافًا للفيديو حتى يبدأ تشغيله."); }
+            </div>
+            <div>
+                <h4 class="adm-home__sub">الفيديو</h4>
+                @{ VideoUpload("offerVideo", "resetOfferVideo", c.Offer.Video); }
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>باقات التوفير</h2>
+        @{ Show("Bundles.Show", c.Bundles.Show); }
+        <div class="adm-form__row">
+            @{ Text("Bundles.Title", "العنوان", c.Bundles.Title); }
+            @{ Text("Bundles.Subtitle", "النص الفرعي", c.Bundles.Subtitle, "فارغ = بدون"); }
+        </div>
+        @{ Picker("Bundles.ProductIds", c.Bundles.ProductIds, "أول ٤ منتجات من فئة «عروض»."); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>المنتجات</h2>
+        @{ Show("Products.Show", c.Products.Show); }
+        <div class="adm-form__row">
+            @{ Text("Products.Title", "العنوان", c.Products.Title); }
+            @{ Text("Products.Subtitle", "النص الفرعي", c.Products.Subtitle, "فارغ = بدون"); }
+        </div>
+        @{ Picker("Products.ProductIds", c.Products.ProductIds, "أول ٦ منتجات متوفرة (غير العروض)."); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>العلامة التجارية الخاصة</h2>
+        @{ Show("PrivateLabel.Show", c.PrivateLabel.Show); }
+        @{ Text("PrivateLabel.Eyebrow", "السطر الصغير", c.PrivateLabel.Eyebrow, "فارغ = بدون"); }
+        <div class="adm-form__row">
+            @{ Text("PrivateLabel.TitleStart", "العنوان", c.PrivateLabel.TitleStart, max: 80); }
+            @{ Text("PrivateLabel.TitleHighlight", "الكلمات الملوّنة", c.PrivateLabel.TitleHighlight, max: 80); }
+        </div>
+        @{ Area("PrivateLabel.Text", "النص", c.PrivateLabel.Text); }
+        <p class="acc-field__hint">لمن هذه الخدمة (اترك الخانة فارغة لإخفائها):</p>
+        <div class="adm-fees">
+            @for (var i = 0; i < c.PrivateLabel.Audience.Count; i++)
+            {
+                Text($"PrivateLabel.Audience[{i}]", $"الفئة {i + 1}", c.PrivateLabel.Audience[i], max: 40);
+            }
+        </div>
+        <p class="acc-field__hint">المزايا الأربع (عنوان فارغ = إخفاء الميزة):</p>
+        @for (var i = 0; i < c.PrivateLabel.Features.Count; i++)
+        {
+            <div class="adm-form__row">
+                @{ Text($"PrivateLabel.Features[{i}].Title", $"الميزة {i + 1}", c.PrivateLabel.Features[i].Title, max: 60); }
+                @{ Text($"PrivateLabel.Features[{i}].Text", "وصفها", c.PrivateLabel.Features[i].Text, max: 120); }
+            </div>
+        }
+        @{ Text("PrivateLabel.ButtonLabel", "نص الزر", c.PrivateLabel.ButtonLabel, max: 40); }
+        <div class="adm-form__row">
+            <div>
+                <h3 class="adm-home__sub">الإطار الرئيسي</h3>
+                <div class="adm-home__media" role="radiogroup" aria-label="الإطار الرئيسي">
+                    <label class="acc-check"><input type="radio" name="PrivateLabel.Media" value="@HeroMedia.Image" checked="@(c.PrivateLabel.Media == HeroMedia.Image)" />صورة</label>
+                    <label class="acc-check"><input type="radio" name="PrivateLabel.Media" value="@HeroMedia.Video" checked="@(c.PrivateLabel.Media == HeroMedia.Video)" />فيديو</label>
+                </div>
+                <h4 class="adm-home__sub">الصورة</h4>
+                @{ Picture("plImage", "resetPlImage", c.PrivateLabel.Image, "الصورة الأصلية: عبوة ماستر في مكتب. تبقى غلافًا للفيديو حتى يبدأ تشغيله."); }
+                <h4 class="adm-home__sub">الفيديو <small class="acc-field__hint">(يُفضّل عموديًا أو مربعًا، فالإطار أطول من عرضه)</small></h4>
+                @{ VideoUpload("plVideo", "resetPlVideo", c.PrivateLabel.Video); }
+            </div>
+            <div><h3 class="adm-home__sub">الصورة الصغيرة</h3>@{ Picture("plInsetImage", "resetPlInsetImage", c.PrivateLabel.InsetImage, "الصورة الأصلية: يد تسحب منديلًا."); }</div>
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>من نحن والأرقام</h2>
+        @{ Show("About.Show", c.About.Show); }
+        @{ Text("About.Title", "العنوان", c.About.Title); }
+        @{ Area("About.Lead", "النص", c.About.Lead); }
+        @for (var i = 0; i < c.About.Stats.Count; i++)
+        {
+            <div class="adm-form__row adm-form__row--3">
+                @{ Text($"About.Stats[{i}].Value", $"الرقم {i + 1}", c.About.Stats[i].Value, "مثل 20+ أو كلمة", max: 20); }
+                @{ Text($"About.Stats[{i}].Title", "عنوانه", c.About.Stats[i].Title, "فارغ = إخفاء", max: 60); }
+                @{ Text($"About.Stats[{i}].Text", "وصفه", c.About.Stats[i].Text, max: 200); }
+            </div>
+        }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>لماذا أضواء بيروت؟</h2>
+        @{ Show("Why.Show", c.Why.Show); }
+        <div class="adm-form__row">
+            @{ Text("Why.Title", "العنوان", c.Why.Title); }
+            @{ Text("Why.Subtitle", "النص الفرعي", c.Why.Subtitle, "فارغ = بدون"); }
+        </div>
+        @for (var i = 0; i < c.Why.Items.Count; i++)
+        {
+            <div class="adm-form__row">
+                @{ Text($"Why.Items[{i}].Title", $"السبب {i + 1}", c.Why.Items[i].Title, "فارغ = إخفاء", max: 80); }
+                @{ Area($"Why.Items[{i}].Text", "وصفه", c.Why.Items[i].Text, rows: 2); }
+            </div>
+        }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>في كل ركن من بيتك</h2>
+        @{ Show("Rooms.Show", c.Rooms.Show); }
+        <div class="adm-form__row">
+            @{ Text("Rooms.Title", "العنوان", c.Rooms.Title); }
+            @{ Text("Rooms.Subtitle", "النص الفرعي", c.Rooms.Subtitle, "فارغ = اسم المنتج"); }
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>آراء العملاء</h2>
+        @{ Show("Reviews.Show", c.Reviews.Show); }
+        @{ Text("Reviews.Title", "العنوان", c.Reviews.Title); }
+        <p class="acc-field__hint">تظهر الآراء بخمس نجوم تحت شارة «تقييمات منشورة على Google»، لذا أضف فقط آراء حقيقية منشورة على Google وانقلها كما كتبها العميل. لحذف رأي امسح اسمه.</p>
+        @{
+            var reviewSlots = Math.Min(HomeContentStore.ReviewsLimit, c.Reviews.Items.Count + 3);
+        }
+        @for (var i = 0; i < reviewSlots; i++)
+        {
+            var item = i < c.Reviews.Items.Count ? c.Reviews.Items[i] : new ReviewItem();
+            <div class="adm-form__row">
+                @{ Text($"Reviews.Items[{i}].Name", $"الاسم {i + 1}", item.Name, max: 60); }
+                @{ Area($"Reviews.Items[{i}].Text", "الرأي", item.Text, rows: 2); }
+            </div>
+        }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>تواصل معنا</h2>
+        <div class="adm-form__row">
+            @{ Text("Contact.Title", "العنوان", c.Contact.Title); }
+            @{ Text("Contact.Subtitle", "النص الفرعي", c.Contact.Subtitle, "فارغ = بدون", max: 300); }
+        </div>
+        <input type="hidden" name="Contact.Show" value="true" />
+        <p class="acc-field__hint">الهاتف والبريد والعنوان تأتي من بيانات المتجر.</p>
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ الصفحة الرئيسية</button>
+        <a class="btn btn--ghost" href="/" target="_blank" rel="noopener">عرض الصفحة</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/homepage/reset/" onsubmit="return confirm('إرجاع كل نصوص وصور الصفحة الرئيسية إلى المحتوى الأصلي؟');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع الصفحة الرئيسية إلى المحتوى الأصلي</button>
+</form>

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BeirutLights.Web.Controllers;
 
-public class ProductController(ICatalogService catalog) : Controller
+public class ProductController(ICatalogService catalog, PageContentStore pages) : Controller
 {
     [HttpGet("/product/{slug}")]
     public async Task<IActionResult> Details(string slug, CancellationToken ct)
@@ -12,11 +12,12 @@ public class ProductController(ICatalogService catalog) : Controller
         var product = await catalog.GetProductBySlugAsync(slug, ct);
         if (product is null) return NotFound();
 
+        var page = pages.Load<ProductPageContent>(ProductPageContent.Key);
         var data = await catalog.GetCatalogAsync(ct);
         var categoryIds = product.Categories.Select(c => c.Id).ToHashSet();
         var related = data.Products
             .Where(p => p.Id != product.Id && p.Categories.Any(c => categoryIds.Contains(c.Id)))
-            .Take(4)
+            .Take(page.ShowRelated ? page.RelatedCount : 0)
             .ToList();
 
         ViewData["Seo"] = new SeoMeta(
@@ -26,6 +27,8 @@ public class ProductController(ICatalogService catalog) : Controller
             product.MainImage?.Src,
             "product");
 
+        ViewData["ProductPage"] = page;
+        ViewData["ShopTitle"] = pages.Load<ShopPageContent>(ShopPageContent.Key).Title;
         return View(new ProductDetailsViewModel(product, related));
     }
 

@@ -1,0 +1,41 @@
+@model AdminOrderList
+@{
+    string Link(OrderStatus? s, int page = 1) =>
+        "/admin/orders/?" + string.Join("&", new[] { s is null ? null : $"status={s}", string.IsNullOrEmpty(Model.Query) ? null : $"q={Uri.EscapeDataString(Model.Query)}", page > 1 ? $"page={page}" : null }.Where(x => x is not null));
+}
+<div class="adm-head">
+    <h1>الطلبات <small class="adm-muted">(@Model.Total)</small></h1>
+    <div class="adm-head__actions">
+        <a class="btn btn--ghost btn--small" href="/admin/orders/export.csv?@(Model.Status is null ? "" : $"status={Model.Status}&")q=@Uri.EscapeDataString(Model.Query ?? "")">تصدير CSV</a>
+    </div>
+</div>
+
+<div class="adm-card adm-form">
+    <form class="adm-toolbar" method="get" action="/admin/orders/">
+        @if (Model.Status is not null) { <input type="hidden" name="status" value="@Model.Status" /> }
+        <input type="search" name="q" value="@Model.Query" placeholder="رقم الطلب، الاسم، الهاتف أو البريد" aria-label="بحث في الطلبات" />
+        <button class="btn btn--small" type="submit">بحث</button>
+    </form>
+    <nav class="adm-chips" aria-label="تصفية حسب الحالة">
+        <a href="@Link(null)" aria-current="@(Model.Status is null ? "true" : null)">الكل</a>
+        @foreach (var s in Enum.GetValues<OrderStatus>())
+        {
+            <a href="@Link(s)" aria-current="@(Model.Status == s ? "true" : null)">@NotificationService.StatusLabel(s)@(s == OrderStatus.Pending && Model.PendingCount > 0 ? $" ({Model.PendingCount})" : "")</a>
+        }
+    </nav>
+</div>
+
+<div class="adm-card">
+    <partial name="_OrderTable" model="Model.Orders" />
+</div>
+
+@if (Model.Pages > 1)
+{
+    <nav class="adm-pages" aria-label="الصفحات">
+        @for (var p = 1; p <= Model.Pages; p++)
+        {
+            if (p == Model.Page) { <span aria-current="page">@p</span> }
+            else { <a href="@Link(Model.Status, p)">@p</a> }
+        }
+    </nav>
+}

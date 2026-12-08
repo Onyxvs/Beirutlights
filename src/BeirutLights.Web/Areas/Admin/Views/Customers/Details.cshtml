@@ -1,0 +1,37 @@
+@model CustomerDetailsModel
+@{
+    var u = Model.User;
+}
+<div class="adm-head">
+    <h1>@(u.FullName ?? u.Email) @if (Model.LockedOut) { <span class="acc-status acc-status--Cancelled">موقوف</span> }</h1>
+    <a class="btn btn--ghost btn--small" href="/admin/customers/">كل العملاء</a>
+</div>
+<div class="adm-grid">
+    <section class="adm-card">
+        <h2>البيانات</h2>
+        <p><a href="mailto:@u.Email">@u.Email</a><br />
+            @if (u.PhoneNumber is { } p) { <a href="tel:@p" dir="ltr">@Jordan.FormatMobile(p)</a> }</p>
+        <p class="adm-muted" style="margin-top:8px">مسجّل منذ <span dir="ltr">@AdminText.D(u.CreatedAt)</span>@if (u.LastSignInAt is { } last) { <text> · آخر دخول </text><span dir="ltr">@AdminText.D(last)</span> }</p>
+        @foreach (var r in Model.Roles) { <span class="acc-badge">@StaffRoles.Label(r)</span> }
+        @if (Model.Roles.Count == 0)
+        {
+            <form method="post" action="/admin/customers/@u.Id/lock/" style="margin-top:16px"
+                  data-confirm="@(Model.LockedOut ? "إعادة تفعيل الحساب؟" : "إيقاف الحساب؟ لن يتمكن العميل من تسجيل الدخول.")">
+                @Html.AntiForgeryToken()
+                <button class="btn btn--small @(Model.LockedOut ? "" : "btn--danger")" type="submit">@(Model.LockedOut ? "إعادة تفعيل الحساب" : "إيقاف الحساب")</button>
+            </form>
+        }
+    </section>
+    <section class="adm-card">
+        <h2>العناوين</h2>
+        @if (Model.Addresses.Count == 0) { <p class="adm-muted">لا توجد عناوين محفوظة.</p> }
+        @foreach (var a in Model.Addresses)
+        {
+            <p style="margin-bottom:10px"><b>@a.Label</b>@(a.IsDefault ? " (الافتراضي)" : "") — @a.RecipientName، <span dir="ltr">@Jordan.FormatMobile(a.Phone)</span><br />@a.Governorate، @a.City، @a.Street@(a.Building is null ? "" : "، " + a.Building)</p>
+        }
+    </section>
+</div>
+<section class="adm-card">
+    <h2>الطلبات (@Model.Orders.Count)</h2>
+    <partial name="_OrderTable" model="Model.Orders" />
+</section>

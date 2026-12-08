@@ -1,0 +1,70 @@
+@model List<BeirutLights.Web.Data.CustomerAddress>
+@inject PageContentStore Pages
+@{
+    var ac = Pages.Load<AccountPageContent>(AccountPageContent.Key);
+    Layout = "_DashboardLayout";
+    var canAdd = Model.Count < AccountController.MaxAddresses;
+}
+
+<div class="acc-main__head">
+    <h1>عناويني</h1>
+    @if (canAdd && Model.Count > 0)
+    {
+        <a class="btn btn--small" asp-action="NewAddress"><svg class="icon"><use href="#i-plus" /></svg>عنوان جديد</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="acc-panel acc-empty">
+        <svg class="icon"><use href="#i-pin" /></svg>
+        @if (!string.IsNullOrWhiteSpace(ac.AddressesEmptyText))
+        {
+            <p>@ac.AddressesEmptyText</p>
+        }
+        <a class="btn" asp-action="NewAddress"><svg class="icon"><use href="#i-plus" /></svg>إضافة عنوان</a>
+    </div>
+}
+else
+{
+    <div class="acc-addresses">
+        @foreach (var a in Model)
+        {
+            <article class="acc-address @(a.IsDefault ? "acc-address--default" : "")">
+                <h2 class="acc-address__label">@a.Label @if (a.IsDefault) { <span class="acc-badge">الافتراضي</span> }</h2>
+                <p>
+                    @a.RecipientName — <span dir="ltr">@Jordan.FormatMobile(a.Phone)</span><br />
+                    @a.Governorate، @a.City<br />
+                    @a.Street@(a.Building is null ? "" : "، " + a.Building)
+                    @if (a.Details is not null)
+                    {
+                        <br />@a.Details
+                    }
+                </p>
+                <div class="acc-address__actions">
+                    <a class="btn btn--ghost btn--tiny" asp-action="EditAddress" asp-route-id="@a.Id">تعديل</a>
+                    @if (!a.IsDefault)
+                    {
+                        <form asp-action="SetDefaultAddress" asp-route-id="@a.Id" method="post">
+                            <button class="btn btn--ghost btn--tiny" type="submit">اجعله الافتراضي</button>
+                        </form>
+                    }
+                    <form asp-action="DeleteAddress" asp-route-id="@a.Id" method="post" data-confirm="هل تريد حذف العنوان «@a.Label»؟">
+                        <button class="btn btn--danger btn--tiny" type="submit">حذف</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+    @if (!canAdd)
+    {
+        <p class="acc-field__hint">وصلت إلى الحد الأقصى (@AccountController.MaxAddresses عناوين). احذف عنوانًا لإضافة آخر.</p>
+    }
+}
+
+<script>
+    // Ask before deleting an address (the form still works without JavaScript).
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+        f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+    });
+</script>

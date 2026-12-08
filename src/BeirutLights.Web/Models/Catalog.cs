@@ -58,8 +58,12 @@ public sealed record Category
 
 public enum CatalogSource
 {
+    /// <summary>WooCommerce Store API.</summary>
     Live,
-    Snapshot
+    /// <summary>The bundled WooCommerce snapshot (offline fallback).</summary>
+    Snapshot,
+    /// <summary>The store's own database.</summary>
+    Database
 }
 
 public sealed record CatalogData(

@@ -1,0 +1,37 @@
+@model (CouponInput Input, int? Id, int UsedCount)
+@{
+    var i = Model.Input;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Local(DateTime? d) => d?.ToString("yyyy-MM-ddTHH:mm", inv) ?? "";
+}
+<div class="adm-head">
+    <h1>@(Model.Id is null ? "رمز خصم جديد" : i.Code)</h1>
+    <a class="btn btn--ghost btn--small" href="/admin/coupons/">كل الرموز</a>
+</div>
+<form class="adm-card adm-form" method="post" action="@(Model.Id is null ? "/admin/coupons/new/" : $"/admin/coupons/{Model.Id}/")">
+    @Html.AntiForgeryToken()
+    @if (Model.Id is not null) { <p class="adm-muted">استُخدم @Model.UsedCount مرة.</p> }
+    <div class="adm-form__row">
+        <label class="acc-field"><span>الرمز</span><input name="Code" value="@i.Code" maxlength="50" dir="ltr" required /><span class="acc-error">@Err("Code")</span></label>
+        <label class="acc-field"><span>الوصف <small class="acc-field__hint">(يظهر للعميل في السلة)</small></span><input name="Description" value="@i.Description" maxlength="300" /></label>
+    </div>
+    <div class="adm-form__row adm-form__row--3">
+        <label class="acc-field"><span>النوع</span>
+            <select name="Type">
+                <option value="Percent" selected="@(i.Type == CouponType.Percent)">نسبة مئوية</option>
+                <option value="FixedAmount" selected="@(i.Type == CouponType.FixedAmount)">مبلغ ثابت</option>
+                <option value="FreeShipping" selected="@(i.Type == CouponType.FreeShipping)">توصيل مجاني</option>
+            </select>
+        </label>
+        <label class="acc-field"><span>القيمة <small class="acc-field__hint">(٪ أو د.ا)</small></span><input name="Amount" value="@i.Amount.ToString("0.###", inv)" inputmode="decimal" dir="ltr" /><span class="acc-error">@Err("Amount")</span></label>
+        <label class="acc-field"><span>الحد الأدنى للطلب <small class="acc-field__hint">(اختياري)</small></span><input name="MinimumSubtotal" value="@i.MinimumSubtotal?.ToString("0.###", inv)" inputmode="decimal" dir="ltr" /></label>
+    </div>
+    <div class="adm-form__row adm-form__row--3">
+        <label class="acc-field"><span>يبدأ في <small class="acc-field__hint">(اختياري)</small></span><input type="datetime-local" name="StartsAt" value="@Local(i.StartsAt)" /></label>
+        <label class="acc-field"><span>ينتهي في <small class="acc-field__hint">(اختياري)</small></span><input type="datetime-local" name="ExpiresAt" value="@Local(i.ExpiresAt)" /><span class="acc-error">@Err("ExpiresAt")</span></label>
+        <label class="acc-field"><span>عدد مرات الاستخدام <small class="acc-field__hint">(فارغ = بلا حد)</small></span><input name="UsageLimit" value="@i.UsageLimit" inputmode="numeric" dir="ltr" /></label>
+    </div>
+    <label class="acc-check"><input type="checkbox" name="IsActive" value="true" checked="@i.IsActive" /><input type="hidden" name="IsActive" value="false" />فعّال</label>
+    <div class="adm-actions"><button class="btn" type="submit">حفظ</button></div>
+</form>

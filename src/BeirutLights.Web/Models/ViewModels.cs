@@ -14,7 +14,9 @@ public sealed record HomeViewModel(
     Product? EnvironmentProduct,
     IReadOnlyList<EnvironmentShot> Environments,
     int ProductCount,
-    Product? PromoProduct = null);
+    Product? PromoProduct = null,
+    IReadOnlyList<Product>? Offers = null,
+    HomeContent? Content = null);
 
 public sealed record ShopViewModel(
     IReadOnlyList<Product> Products,

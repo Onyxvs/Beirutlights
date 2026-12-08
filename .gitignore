@@ -480,3 +480,23 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Store database (SQLite) and its WAL/shared-memory files
+*.db
+*.db-wal
+*.db-shm
+
+# Data-protection keys (sign login cookies and reset links): secret, never commit
+src/BeirutLights.Web/App_Data/keys/
+# Product images uploaded in the admin (live on the server)
+src/BeirutLights.Web/App_Data/uploads/
+
+# Hero video production workspace.
+# Contains the third-party reference film we studied, AI source frames, render
+# intermediates and the ffmpeg/python scripts.  None of it belongs in the repo,
+# and reference/ must never be committed (it is someone else's footage).
+video-proposal/
+
+# Upload package: its web.config holds the production database password
+beirutlights-deploy.zip
+deploy-update/

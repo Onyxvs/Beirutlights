@@ -1,7 +1,8 @@
 @model ShopViewModel
 @{
     ViewData["BodyClass"] = "page-shop";
-    var title = Model.ActiveCategory?.Name ?? "المنتجات";
+    var pg = ViewData["ShopPage"] as ShopPageContent ?? new ShopPageContent();
+    var title = Model.ActiveCategory?.Name ?? pg.Title;
     var baseUrl = Model.ActiveCategory is null ? SiteUrls.Shop : SiteUrls.Category(Model.ActiveCategory);
 }
 
@@ -12,26 +13,27 @@
             <li><a href="/">الرئيسية</a></li>
             @if (Model.ActiveCategory is not null)
             {
-                <li><a href="@SiteUrls.Shop">المنتجات</a></li>
+                <li><a href="@SiteUrls.Shop">@pg.Title</a></li>
                 <li aria-current="page">@title</li>
             }
             else
             {
-                <li aria-current="page">المنتجات</li>
+                <li aria-current="page">@pg.Title</li>
             }
         </ol>
     </nav>
     <h1 class="display display--sm">@title</h1>
-    <p class="page-hero__lead">
-        @(Model.ActiveCategory?.Description ?? "مناديل فائقة الجودة وناعمة للغاية للرفاهية اليومية")
-    </p>
+    @if ((Model.ActiveCategory?.Description ?? pg.Lead) is { Length: > 0 } lead)
+    {
+        <p class="page-hero__lead">@lead</p>
+    }
 </section>
 
 <section class="shop" aria-labelledby="shop-list-title" data-header-theme="light">
     <h2 id="shop-list-title" class="visually-hidden">قائمة المنتجات</h2>
     <div class="shop-toolbar">
         <nav class="chips" aria-label="الفئات">
-            <a class="chip" href="@SiteUrls.Shop" aria-current="@(Model.ActiveCategory is null ? "page" : null)">الكل</a>
+            <a class="chip" href="@SiteUrls.Shop" aria-current="@(Model.ActiveCategory is null ? "page" : null)">@pg.AllLabel</a>
             @foreach (var c in Model.Categories)
             {
                 <a class="chip" href="@SiteUrls.Category(c)" aria-current="@(Model.ActiveCategory?.Id == c.Id ? "page" : null)">
@@ -40,6 +42,8 @@
             }
         </nav>
 
+        @if (pg.ShowSearch)
+        {
         <form class="shop-filter" id="search" action="@baseUrl" method="get" role="search">
             <label class="visually-hidden" for="shop-q">ابحث في @title</label>
             <input id="shop-q" type="search" name="s" value="@Model.Query" placeholder="ابحث في @title…" />
@@ -52,7 +56,20 @@
             </select>
             <button class="btn btn--small" type="submit">تطبيق</button>
         </form>
+        }
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(pg.NoticeText))
+    {
+        <aside class="shop-notice panel-soft">
+            <span class="ic-tile ic-tile--sm tone-amber" aria-hidden="true"><svg class="icon"><use href="#i-tag" /></svg></span>
+            <p>@pg.NoticeText</p>
+            @if (!string.IsNullOrWhiteSpace(pg.NoticeLinkLabel) && HomeContent.IsSafeLink(pg.NoticeLinkUrl))
+            {
+                <a class="btn btn--small" href="@pg.NoticeLinkUrl">@pg.NoticeLinkLabel</a>
+            }
+        </aside>
+    }
 
     <p class="shop__count" role="status">
         @if (!string.IsNullOrEmpty(Model.Query))
@@ -68,9 +85,12 @@
     @if (Model.Products.Count == 0)
     {
         <div class="empty-state">
-            <h2 class="h3">لا توجد منتجات مطابقة</h2>
-            <p>جرّب كلمة بحث أخرى أو تصفّح كل المنتجات.</p>
-            <a class="btn" href="@SiteUrls.Shop">كل المنتجات</a>
+            <h2 class="h3">@pg.EmptyTitle</h2>
+            @if (!string.IsNullOrWhiteSpace(pg.EmptyText))
+            {
+                <p>@pg.EmptyText</p>
+            }
+            <a class="btn" href="@SiteUrls.Shop">@pg.EmptyButtonLabel</a>
         </div>
     }
     else

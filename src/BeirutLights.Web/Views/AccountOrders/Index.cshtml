@@ -1,0 +1,44 @@
+@model List<BeirutLights.Web.Data.Order>
+@inject IOptions<CommerceOptions> CommerceAccessor
+@inject PageContentStore Pages
+@{
+    var ac = Pages.Load<AccountPageContent>(AccountPageContent.Key);
+    Layout = "~/Views/Account/_DashboardLayout.cshtml";
+    var c = CommerceAccessor.Value;
+    string M(decimal v) => new Money(v, c.PricePrefix, c.PriceSuffix, c.Currency).Display;
+}
+
+<div class="acc-main__head"><h1>طلباتي</h1></div>
+
+@if (Model.Count == 0)
+{
+    <div class="acc-panel acc-empty">
+        <svg class="icon"><use href="#i-bag" /></svg>
+        @if (!string.IsNullOrWhiteSpace(ac.OrdersEmptyText))
+        {
+            <p>@ac.OrdersEmptyText</p>
+        }
+        <a class="btn" href="@SiteUrls.Shop">@ac.ShopButtonLabel</a>
+    </div>
+}
+else
+{
+    <div class="acc-orders">
+        @foreach (var o in Model)
+        {
+            <a class="acc-order" href="/orders/@o.Number/">
+                <div>
+                    <p><span class="acc-order__no" dir="ltr">@o.Number</span> <span class="acc-status acc-status--@o.Status">@NotificationService.StatusLabel(o.Status)</span></p>
+                    <p class="acc-order__meta"><span dir="ltr">@o.CreatedAt.ToStore().ToString("yyyy/MM/dd")</span> · @o.Items.Sum(i => i.Quantity) @(o.Items.Sum(i => i.Quantity) == 1 ? "منتج" : "منتجات")</p>
+                </div>
+                <p class="acc-order__total">@M(o.Total)</p>
+                <div class="acc-order__thumbs" aria-hidden="true">
+                    @foreach (var i in o.Items.Take(5).Where(i => i.ImageUrl is not null))
+                    {
+                        <img src="@i.ImageUrl" width="40" height="40" alt="" loading="lazy" />
+                    }
+                </div>
+            </a>
+        }
+    </div>
+}

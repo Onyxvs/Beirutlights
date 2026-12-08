@@ -1,0 +1,35 @@
+@model List<Coupon>
+@{
+    string Value(Coupon c) => c.Type switch
+    {
+        CouponType.Percent => $"{c.Amount:0.##}٪",
+        CouponType.FixedAmount => CommerceAccessor.M(c.Amount),
+        _ => "توصيل مجاني"
+    };
+}
+<div class="adm-head">
+    <h1>رموز الخصم</h1>
+    <div class="adm-head__actions"><a class="btn btn--small" href="/admin/coupons/new/"><svg class="icon"><use href="#i-plus" /></svg>رمز جديد</a></div>
+</div>
+<div class="adm-card adm-table-wrap">
+    @if (Model.Count == 0) { <p class="adm-muted">لا توجد رموز خصم بعد.</p> }
+    else
+    {
+        <table class="adm-table">
+            <thead><tr><th>الرمز</th><th>الخصم</th><th>الحد الأدنى</th><th>الصلاحية</th><th>الاستخدام</th><th>الحالة</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td><a href="/admin/coupons/@c.Id/" dir="ltr">@c.Code</a><br /><small class="adm-muted">@c.Description</small></td>
+                        <td class="num">@Value(c)</td>
+                        <td>@(c.MinimumSubtotal is { } m ? CommerceAccessor.M(m) : "—")</td>
+                        <td dir="ltr" class="adm-muted">@(c.StartsAt is { } s ? AdminText.D(s) : "…") → @(c.ExpiresAt is { } e ? AdminText.D(e) : "…")</td>
+                        <td>@c.UsedCount@(c.UsageLimit is { } l ? $" / {l}" : "")</td>
+                        <td>@(c.IsActive ? "فعّال" : "متوقف")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

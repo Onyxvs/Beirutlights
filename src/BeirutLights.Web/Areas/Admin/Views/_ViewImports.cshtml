@@ -1,0 +1,13 @@
+@using BeirutLights.Web
+@using BeirutLights.Web.Models
+@using BeirutLights.Web.Data
+@using BeirutLights.Web.Services
+@using BeirutLights.Web.Services.Admin
+@using BeirutLights.Web.Options
+@using BeirutLights.Web.Areas.Admin.Models
+@using BeirutLights.Web.Areas.Admin
+@using BeirutLights.Web.Areas.Admin.Controllers
+@using Microsoft.Extensions.Options
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject IOptionsSnapshot<BrandOptions> BrandAccessor
+@inject IOptions<CommerceOptions> CommerceAccessor

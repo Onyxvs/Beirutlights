@@ -1,0 +1,65 @@
+@model ProductListModel
+@{
+    var here = Context.Request.Path + Context.Request.QueryString;
+    string Link(string? filter) => "/admin/products/?" + string.Join("&", new[] { filter is null ? null : $"filter={filter}", string.IsNullOrEmpty(Model.Query) ? null : $"q={Uri.EscapeDataString(Model.Query)}", Model.CategoryId is null ? null : $"category={Model.CategoryId}" }.Where(x => x is not null));
+}
+<div class="adm-head">
+    <h1>المنتجات <small class="adm-muted">(@Model.Products.Count)</small></h1>
+    <div class="adm-head__actions">
+        <a class="btn btn--small" href="/admin/products/new/"><svg class="icon"><use href="#i-plus" /></svg>منتج جديد</a>
+        <a class="btn btn--ghost btn--small" href="/admin/products/export.csv">تصدير CSV</a>
+    </div>
+</div>
+
+<div class="adm-card adm-form">
+    <form class="adm-toolbar" method="get" action="/admin/products/">
+        @if (Model.Filter is not null) { <input type="hidden" name="filter" value="@Model.Filter" /> }
+        <input type="search" name="q" value="@Model.Query" placeholder="اسم المنتج أو رمزه" aria-label="بحث في المنتجات" />
+        <select name="category" aria-label="الفئة">
+            <option value="">كل الفئات</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+            }
+        </select>
+        <button class="btn btn--small" type="submit">بحث</button>
+    </form>
+    <nav class="adm-chips" aria-label="تصفية">
+        <a href="@Link(null)" aria-current="@(Model.Filter is null ? "true" : null)">الكل</a>
+        <a href="@Link("low")" aria-current="@(Model.Filter == "low" ? "true" : null)">مخزون منخفض</a>
+        <a href="@Link("hidden")" aria-current="@(Model.Filter == "hidden" ? "true" : null)">مخفية</a>
+        <a href="@Link("featured")" aria-current="@(Model.Filter == "featured" ? "true" : null)">مميزة</a>
+    </nav>
+</div>
+
+<div class="adm-card adm-table-wrap">
+    <table class="adm-table">
+        <thead><tr><th></th><th>المنتج</th><th>السعر</th><th>المخزون</th><th>المبيعات</th><th>الحالة</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Products)
+            {
+                var img = p.Images.OrderBy(i => i.SortOrder).FirstOrDefault();
+                <tr>
+                    <td>@if (img is not null) { <img src="@img.ThumbnailUrl" alt="" loading="lazy" /> }</td>
+                    <td><a href="/admin/products/@p.Id/">@p.Name</a><br /><small class="adm-muted">@string.Join("، ", p.Categories.OrderBy(c => c.Position).Select(c => c.Category.Name))</small></td>
+                    <td class="num">@CommerceAccessor.M(p.EffectivePrice)@if (p.OnSale) { <br /><del class="adm-muted">@CommerceAccessor.M(p.RegularPrice)</del> }</td>
+                    <td>
+                        <form class="adm-stock-form" method="post" action="/admin/products/@p.Id/stock/">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="returnUrl" value="@here" />
+                            <input name="stockQuantity" value="@p.StockQuantity" inputmode="numeric" placeholder="—" aria-label="الكمية (فارغ = غير متابع)" />
+                            <select name="stockStatus" aria-label="حالة المخزون">
+                                <option value="InStock" selected="@(p.StockStatus == StockStatus.InStock)">متوفر</option>
+                                <option value="OutOfStock" selected="@(p.StockStatus == StockStatus.OutOfStock)">نفد</option>
+                                <option value="OnBackorder" selected="@(p.StockStatus == StockStatus.OnBackorder)">طلب مسبق</option>
+                            </select>
+                            <button class="btn btn--ghost btn--tiny" type="submit">حفظ</button>
+                        </form>
+                    </td>
+                    <td>@p.TotalSales</td>
+                    <td>@(p.IsPublished ? "ظاهر" : "مخفي")@(p.IsFeatured ? " · مميز" : "")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

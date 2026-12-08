@@ -1,516 +1,459 @@
 @model HomeViewModel
-@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersions
 @{
-    string Versioned(string path) => FileVersions.AddFileVersionToPath(Context.Request.PathBase, path);
     ViewData["Theme"] = "light";
     ViewData["BodyClass"] = "page-home";
     var brand = BrandAccessor.Value;
-    var hero = Model.Hero;
-    var heroImg = hero?.Art.Image;
-    const string heroSizes = "(max-width: 767px) 92vw, (max-width: 1199px) 62vw, 46vw";
-    const string morphSizes = "(max-width: 767px) 86vw, (max-width: 1199px) 52vw, 40vw";
-    var heroPalette = hero?.Art.Palette ?? SceneArt.Hero.Palette;
     var promo = SceneArt.Promo;
-    var promoProduct = Model.PromoProduct;
-    const string promoSizes = "100vw";
-}
-@functions {
-    // Colour mesh: four packaging-coloured light blobs (pointer-parallax layer) + a soft paper-fibre texture.
-    void Mesh(string depth = "0.55")
-    {
-        <div class="env__layer" data-depth="@depth">
-            <div class="env__mesh" data-mesh>
-                <span class="blob blob--1"></span><span class="blob blob--2"></span><span class="blob blob--3"></span><span class="blob blob--4"></span>
-            </div>
-        </div>
-        <div class="env__paper"></div>
-    }
+    var offers = Model.Offers ?? [];
+    var offersSlug = "عروض";
+    var productCategories = Model.Categories
+        .Where(t => CatalogService.NormalizeSlug(t.Category.Slug) != CatalogService.NormalizeSlug(offersSlug))
+        .Take(4)
+        .ToList();
+    var envs = Model.Environments;
+    var envProduct = Model.EnvironmentProduct;
+    string? mapEmbed = string.IsNullOrEmpty(brand.MapUrl) ? null : brand.MapUrl + (brand.MapUrl.Contains('?') ? "&" : "?") + "z=13&output=embed";
 
-    // Real catalog packshots floating at two depths; far ones are pre-blurred images (no CSS filter).
-    void Floaters(IReadOnlyList<Floater> floaters, string scene)
+    // Texts, pictures and product picks edited in the admin (/admin/homepage/); defaults are the original copy.
+    var c = Model.Content ?? new HomeContent();
+    // A mode whose file is missing falls back to the brand video.
+    var heroMode = c.Hero.Media switch
     {
-        <div class="floaters floaters--@scene" data-floaters>
-            @foreach (var f in floaters)
-            {
-                <div class="env__layer" data-depth="@(f.Far ? "0.35" : "1.15")">
-                    <div class="floater floater--@f.Slot @(f.Far ? "floater--far" : "floater--near")" data-floater data-far="@(f.Far ? "1" : "0")">
-                        <img src="@f.Src" width="@f.Width" height="@f.Height" alt="" loading="lazy" fetchpriority="low" decoding="async" />
-                    </div>
-                </div>
-            }
-        </div>
-    }
-}
-
-@section Head {
-    @* Opt into the cinematic layout before first paint (removed again by lighting-scroll.js if GSAP is unavailable). *@
-    <script>
-        (function (root) {
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            root.classList.add('motion');
-            // Failsafe: if the scroll script never starts (blocked or failed), fall back to the static layout.
-            setTimeout(function () { if (!window.__blScroll) root.classList.remove('motion'); }, 6000);
-        })(document.documentElement);
-    </script>
-    @* No image preload: the video poster <img fetchpriority="high"> sits near the top of the HTML, and a
-       preload measurably competed with the render-blocking CSS on simulated mobile. *@
+        HeroMedia.Image when c.Hero.Image is not null => HeroMedia.Image,
+        HeroMedia.Video when c.Hero.Video is not null => HeroMedia.Video,
+        _ => HeroMedia.Brand
+    };
+    var reviews = c.Reviews.Items;
+    // Reviews written in Latin letters are marked English for screen readers.
+    static string LangOf(string text) => text.Any(ch => ch >= '\u0600' && ch <= '\u06FF') ? "ar" : "en";
+    // Line breaks typed in the admin become line breaks on the page (each line is HTML-encoded).
+    Microsoft.AspNetCore.Html.IHtmlContent Multiline(string? text) => new Microsoft.AspNetCore.Html.HtmlString(string.Join("<br />", HomeContent.Lines(text).Select(l => System.Net.WebUtility.HtmlEncode(l))));
+    // The six "why" cards, the four private-label tiles, the audience chips and the three stats keep their own icon and colour per slot.
+    var whyIcons = new[] { ("i-tag", "blue"), ("i-leaf", "teal"), ("i-award", "amber"), ("i-star", "rose"), ("i-shield", "violet"), ("i-headset", "blue") };
+    var plIcons = new[] { ("i-feather", "blue"), ("i-award", "amber"), ("i-layers", "violet"), ("i-globe", "teal") };
+    var audienceIcons = new[] { ("i-cup", "blue"), ("i-utensils", "amber"), ("i-bed", "violet"), ("i-building", "teal") };
+    var statIcons = new[] { ("i-award", "amber"), ("i-layers", "violet"), ("i-globe", "teal") };
 }
 @section Styles {
-    <link rel="stylesheet" href="~/css/lighting-hero.css" asp-append-version="true" />
-    @* Idle loops only — not needed for first paint, so it loads without blocking render. *@
-    <link rel="stylesheet" href="~/css/lighting-animations.css" asp-append-version="true" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="~/css/lighting-animations.css" asp-append-version="true" /></noscript>
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 }
 @section Scripts {
-    @* Animation scripts are injected after the first frame has painted (in order), so they never delay first paint. *@
-    <script>
-        (function (srcs) {
-            function load() {
-                srcs.forEach(function (src) {
-                    var el = document.createElement('script');
-                    el.src = src;
-                    el.async = false; // preserve execution order: gsap → ScrollTrigger → scenes
-                    document.body.appendChild(el);
-                });
-            }
-            // After the first frame — or after a short timeout, since background tabs pause rAF.
-            var started = false;
-            function start() { if (!started) { started = true; load(); } }
-            requestAnimationFrame(function () { setTimeout(start, 0); });
-            setTimeout(start, 300);
-        })([
-            '@Versioned("/lib/gsap/gsap.min.js")',
-            '@Versioned("/lib/gsap/ScrollTrigger.min.js")',
-            '@Versioned("/js/lighting-interactions.js")',
-            '@Versioned("/js/lighting-scroll.js")'
-        ]);
-    </script>
     <script src="~/js/promo-video.js" asp-append-version="true" defer></script>
+    <script src="~/js/banner-video.js" asp-append-version="true" defer></script>
+    <script src="~/js/home.js" asp-append-version="true" defer></script>
 }
 
-@* ───────────── Hero · the brand's promotional video ───────────── *@
-<section class="promo" id="top" aria-labelledby="hero-title" data-header-theme="light" style="@promo.Palette.CssVars">
-    <div class="promo__stage" data-pointer-stage>
-        <div class="env" aria-hidden="true">
-            <div class="env__sky"></div>
-            @{ Mesh("0.4"); }
-        </div>
-
-        @* Background video: full-bleed behind the copy on landscape screens, a full-width band that fades
-           into the section colour on phones and portrait tablets (a full-screen crop would hide the packs). *@
-        <div class="promo__bg" data-promo>
-            <div class="promo__media" data-depth="0.25">
-                @* The poster is a real <img> so it can be responsive and prioritised; the video loads after the page (promo-video.js). *@
-                <img class="promo__poster" src="@promo.Poster" srcset="@promo.MobilePoster 854w, @promo.Poster 1280w, @promo.LargePoster 1920w" sizes="@promoSizes"
-                     width="@promo.Width" height="@promo.Height" alt="" fetchpriority="high" decoding="async" />
-                <video class="promo__video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none"
-                       width="@promo.Width" height="@promo.Height" aria-hidden="true" tabindex="-1"
-                       data-promo-video data-src-hd="@promo.HdSrc" data-src="@promo.Src" data-src-mobile="@promo.MobileSrc"></video>
-            </div>
-            <div class="promo__scrim" aria-hidden="true"></div>
-            <button class="promo__toggle" type="button" data-promo-toggle hidden
-                    aria-label="إيقاف الفيديو مؤقتًا" data-label-pause="إيقاف الفيديو مؤقتًا" data-label-play="تشغيل الفيديو">
-                <svg class="icon icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-                <svg class="icon icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6L18 12z" fill="currentColor" /></svg>
-            </button>
-        </div>
-
-        <div class="promo__head">
-            <h1 id="hero-title" class="display display--md">نعومةٌ <em>يحملها</em> الضوء</h1>
-            <p class="lead">مناديل ورقية فاخرة بنعومة فائقة وامتصاص فعّال، من شركة أردنية بخبرة تمتد لأكثر من ٢٠ عامًا في صناعة المناديل.</p>
-        </div>
-
-        <div class="promo__actions">
+@* ===== Hero: the brand video ===== *@
+<section class="hm-hero" id="top" aria-labelledby="hero-title" data-header-theme="light" data-promo>
+    <div class="hm-hero__media" aria-hidden="true">
+        @* The poster is a real <img> so it can be responsive and prioritised; promo-video.js loads the video after the page. *@
+        @if (heroMode == HeroMedia.Image)
+        {
+            @* A picture chosen in the admin replaces the video. *@
+            <img class="hm-hero__poster" src="@c.Hero.Image" alt="" fetchpriority="high" decoding="async" />
+        }
+        else if (heroMode == HeroMedia.Video)
+        {
+            @* A video uploaded in the admin: one file for every screen; its cover (if any) is the first paint. *@
+            if (c.Hero.Image is { } cover)
+            {
+                <img class="hm-hero__poster" src="@cover" alt="" fetchpriority="high" decoding="async" />
+            }
+            <video class="hm-hero__video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" tabindex="-1"
+                   data-promo-video data-src-hd="@c.Hero.Video" data-src="@c.Hero.Video" data-src-mobile="@c.Hero.Video"></video>
+        }
+        else
+        {
+            <img class="hm-hero__poster" src="@promo.Poster" srcset="@promo.MobilePoster 854w, @promo.Poster 1280w, @promo.LargePoster 1920w" sizes="100vw"
+                 width="@promo.Width" height="@promo.Height" alt="" fetchpriority="high" decoding="async" />
+            <video class="hm-hero__video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none"
+                   width="@promo.Width" height="@promo.Height" tabindex="-1"
+                   data-promo-video data-src-hd="@promo.HdSrc" data-src="@promo.Src" data-src-mobile="@promo.MobileSrc"></video>
+        }
+    </div>
+    <div class="wrap hm-hero__inner">
+        <div class="hm-hero__copy">
+            @if (!string.IsNullOrWhiteSpace(c.Hero.Eyebrow))
+            {
+                <span class="hm-hero__eyebrow"><i aria-hidden="true"></i>@c.Hero.Eyebrow</span>
+            }
+            <h1 id="hero-title">@c.Hero.TitleStart @if (!string.IsNullOrWhiteSpace(c.Hero.TitleHighlight)) {<span>@c.Hero.TitleHighlight</span>}@if (!string.IsNullOrWhiteSpace(c.Hero.TitleEnd)) {<br />@c.Hero.TitleEnd}</h1>
+            @if (!string.IsNullOrWhiteSpace(c.Hero.Text))
+            {
+                <p>@c.Hero.Text</p>
+            }
             <div class="cta-row">
-                <a class="btn" href="@SiteUrls.Shop">تسوّق الآن</a>
-                <a class="btn btn--ghost" href="#collection">اكتشف المجموعة</a>
-            </div>
-            @if (promoProduct is not null)
-            {
-                <div class="promo-pick">
-                    <span class="promo-pick__tag">في الفيديو</span>
-                    <a class="promo-pick__name" href="@SiteUrls.Product(promoProduct)">@promoProduct.Name</a>
-                    <span class="price">@promoProduct.Price.Display</span>
-                    @if (promoProduct.InStock && promoProduct.IsPurchasable)
-                    {
-                        <a class="promo-pick__cart" href="@Store.AddToCart(promoProduct.Id)" rel="nofollow" aria-label="إضافة @promoProduct.Name إلى السلة">
-                            <svg class="icon"><use href="#i-bag" /></svg>
-                        </a>
-                    }
-                </div>
-            }
-        </div>
-
-        <a class="scroll-cue" href="#spotlight" aria-label="مرّر للاكتشاف: انتقل إلى العراقة عن قرب">
-            <span>مرّر للاكتشاف</span>
-            <span class="scroll-cue__line" aria-hidden="true"></span>
-        </a>
-    </div>
-</section>
-
-@* ───────────── Scenes 1 + 2 · Spotlight → the product comes to life ───────────── *@
-<section class="cinema" id="spotlight" aria-labelledby="spotlight-title" data-scene="cinema" data-header-theme="light"
-         style="--glow: @(hero?.Art.GlowHex ?? "#ffe2b0"); @heroPalette.CssVars"
-         data-palette-to="@SceneArt.HeroCloseUp.CssVars">
-    <div class="cinema__stage" data-pointer-stage>
-        <div class="env" aria-hidden="true">
-            <div class="env__sky"></div>
-            @{ Mesh(); }
-            <div class="env__layer" data-depth="0.18">
-                <div class="env__arch" data-cinema-arch>
-                    <span class="arch arch--1"></span><span class="arch arch--2"></span><span class="arch arch--3"></span>
-                </div>
-            </div>
-            <div class="env__layer" data-depth="0.45">
-                <div class="env__veils" data-cinema-veils>
-                    <span class="veil veil--1"></span><span class="veil veil--2"></span><span class="veil veil--3"></span><span class="veil veil--4"></span>
-                </div>
-            </div>
-            <div class="env__glow" data-cinema-glow></div>
-            <div class="env__rays" data-cinema-rays></div>
-            <div class="env__fade"></div>
-            @{ Floaters(SceneArt.HeroFloaters, "hero"); }
-            <div class="env__floor"></div>
-        </div>
-
-        @if (hero is not null && heroImg is not null)
-        {
-            <figure class="hero-product" data-hero-product>
-                <div class="hero-product__scroll" data-hero-scroll>
-                    <div class="tilt" data-tilt data-tilt-strength="1">
-                        <div class="float">
-                            <img src="@heroImg.Default" srcset="@heroImg.Srcset" sizes="@heroSizes"
-                                 width="@heroImg.Width" height="@heroImg.Height"
-                                 alt="@hero.Product.Name – عبوة مفتوحة يخرج منها منديل أبيض ناعم"
-                                 loading="lazy" decoding="async" />
-                        </div>
-                    </div>
-                    <span class="hero-product__shadow" aria-hidden="true"></span>
-                </div>
-            </figure>
-        }
-
-        <div class="hero-copy" data-hero-copy>
-            <p class="eyebrow">في الضوء<span class="eyebrow__dot" aria-hidden="true"></span>@(hero?.Product.Categories.FirstOrDefault()?.Name ?? "مناديل وجه")</p>
-            <h2 id="spotlight-title" class="display display--md">العراقة، <em>بلمسةٍ</em> ذهبية</h2>
-            @if (hero is not null)
-            {
-                <p class="lead"><a class="hero-copy__name" href="@SiteUrls.Product(hero.Product)">@hero.Product.Name</a>. مرّر لتتعرّف على تفاصيلها عن قرب.</p>
-            }
-        </div>
-
-        @if (hero is not null)
-        {
-            <div class="craft" data-craft>
-                <div class="craft__head" data-craft-head>
-                    <p class="eyebrow">عن قرب · @hero.Product.Categories.FirstOrDefault()?.Name</p>
-                    <h2 class="h2">تفاصيل تُرى في الضوء</h2>
-                    <p class="craft__name">@hero.Product.Name</p>
-                </div>
-                <ol class="craft__facts">
-                    @for (var i = 0; i < hero.Art.Facts.Count; i++)
-                    {
-                        <li class="craft__fact craft__fact--@(i % 2 == 0 ? "start" : "end")" data-craft-fact>
-                            <span class="craft__num" aria-hidden="true">@((i + 1).ToString("00"))</span>
-                            <span>@hero.Art.Facts[i]</span>
-                        </li>
-                    }
-                </ol>
-                <div class="craft__buy" data-craft-buy>
-                    <p class="price price--lg">@hero.Product.Price.Display</p>
-                    <a class="btn" href="@SiteUrls.Product(hero.Product)">تفاصيل المنتج</a>
-                    @if (hero.Product.InStock && hero.Product.IsPurchasable)
-                    {
-                        <a class="btn btn--ghost" href="@Store.AddToCart(hero.Product.Id)" rel="nofollow">إضافة إلى السلة</a>
-                    }
-                </div>
-            </div>
-        }
-
-        <a class="scroll-cue" href="#transform" data-scroll-cue aria-label="مرّر للاكتشاف: انتقل إلى المجموعة">
-            <span>مرّر للاكتشاف</span>
-            <span class="scroll-cue__line" aria-hidden="true"></span>
-        </a>
-    </div>
-</section>
-
-@* ───────────── Scene 3 · Product transformation ───────────── *@
-@if (Model.Transformation.Count > 0)
-{
-    <section class="morph" id="transform" aria-labelledby="morph-title" data-scene="morph" data-header-theme="light"
-             style="--glow: @Model.Transformation[0].Art.GlowHex; @Model.Transformation[0].Art.Palette.CssVars">
-        <div class="morph__stage" data-morph-stage data-pointer-stage>
-            <div class="env env--morph" aria-hidden="true">
-                <div class="env__sky"></div>
-                @{ Mesh("0.4"); }
-                <div class="env__layer" data-depth="0.2"><div class="env__rings"><span></span><span></span><span></span></div></div>
-                <div class="env__glow" data-morph-glow></div>
-                <div class="env__floor"></div>
-            </div>
-
-            <header class="morph__head">
-                <p class="eyebrow">المجموعة</p>
-                <h2 id="morph-title" class="h2">لكل لحظة عبوتها</h2>
-            </header>
-
-            <ol class="morph__list">
-                @for (var i = 0; i < Model.Transformation.Count; i++)
+                <a class="btn" href="@c.Hero.PrimaryUrl">@c.Hero.PrimaryLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
+                @if (!string.IsNullOrWhiteSpace(c.Hero.SecondaryLabel))
                 {
-                    var beat = Model.Transformation[i];
-                    var img = beat.Art.Image;
-                    <li class="morph-item" data-morph-item data-glow="@beat.Art.GlowHex" style="--beat-glow: @beat.Art.GlowHex; @beat.Art.Palette.CssVars">
-                        <figure class="morph-item__media">
-                            <div class="morph-item__scroll" data-morph-media>
-                                <div class="tilt" data-tilt data-tilt-strength="0.8">
-                                    <img src="@img.Default" srcset="@img.Srcset" sizes="@morphSizes"
-                                         width="@img.Width" height="@img.Height" alt="@beat.Product.Name – عبوة مفتوحة"
-                                         loading="lazy" fetchpriority="low" decoding="async" />
-                                </div>
-                                <span class="morph-item__shadow" aria-hidden="true"></span>
-                            </div>
-                        </figure>
-                        <div class="morph-item__copy" data-morph-copy>
-                            <p class="eyebrow">
-                                <span dir="ltr">@((i + 1).ToString("00")) / @Model.Transformation.Count.ToString("00")</span>
-                                <span class="eyebrow__dot" aria-hidden="true"></span>@beat.Product.Categories.FirstOrDefault()?.Name
-                            </p>
-                            <h3 class="h3"><a href="@SiteUrls.Product(beat.Product)">@beat.Product.Name</a></h3>
-                            <ul class="facts">
-                                @foreach (var fact in beat.Art.Facts)
-                                {
-                                    <li>@fact</li>
-                                }
-                            </ul>
-                            <div class="morph-item__buy">
-                                <p class="price">@beat.Product.Price.Display</p>
-                                <a class="link-arrow" href="@SiteUrls.Product(beat.Product)">التفاصيل<svg class="icon"><use href="#i-arrow" /></svg></a>
-                                @if (beat.Product.InStock && beat.Product.IsPurchasable)
-                                {
-                                    <a class="btn btn--small btn--ghost" href="@Store.AddToCart(beat.Product.Id)" rel="nofollow">إضافة إلى السلة</a>
-                                }
-                            </div>
-                        </div>
-                    </li>
+                    <a class="btn btn--ghost" href="@c.Hero.SecondaryUrl">@c.Hero.SecondaryLabel</a>
                 }
-            </ol>
+            </div>
+            @if (Model.PromoProduct is not null)
+            {
+                <div class="hm-hero__pick">
+                    <span>@(heroMode == HeroMedia.Image ? "في الصورة" : "في الفيديو")</span>
+                    <a href="@SiteUrls.Product(Model.PromoProduct)">@Model.PromoProduct.Name</a>
+                    <a href="@Store.AddToCart(Model.PromoProduct.Id)" rel="nofollow" aria-label="إضافة @Model.PromoProduct.Name إلى السلة">
+                        <svg class="icon"><use href="#i-bag" /></svg>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+    @if (heroMode != HeroMedia.Image)
+    {
+    <button class="hm-hero__toggle" type="button" data-promo-toggle hidden
+            aria-label="إيقاف الفيديو مؤقتًا" data-label-pause="إيقاف الفيديو مؤقتًا" data-label-play="تشغيل الفيديو">
+        <svg class="icon icon--pause"><use href="#i-pause" /></svg>
+        <svg class="icon icon--play"><use href="#i-play" /></svg>
+    </button>
+    }
+    <a class="hm-hero__cue" href="#categories" aria-label="انتقل إلى الأصناف"></a>
+</section>
 
-            <div class="morph__progress" aria-hidden="true">
-                @for (var i = 0; i < Model.Transformation.Count; i++)
+@* ===== Categories ===== *@
+@if (c.Categories.Show && productCategories.Count > 0)
+{
+    <section class="hm-section hm-section--tight-top" id="categories" aria-labelledby="cats-title">
+        <div class="wrap">
+            <h2 class="section-title" id="cats-title" data-reveal>@c.Categories.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(c.Categories.Subtitle)) { <p class="section-sub" data-reveal>@c.Categories.Subtitle</p> }
+            <div class="hm-cats">
+                @foreach (var tile in productCategories)
                 {
-                    <span data-morph-dot></span>
+                    var art = tile.Art?.Image;
+                    var cover = tile.CoverProduct?.MainImage;
+                    <a class="hm-cat" href="@SiteUrls.Category(tile.Category.Slug)" data-reveal>
+                        <div class="hm-cat__ph">
+                            @if (art is not null)
+                            {
+                                <img src="@art.Src(art.Widths[0])" srcset="@art.Srcset" sizes="(max-width: 600px) 44vw, 280px" width="@art.Width" height="@art.Height" alt="" loading="lazy" decoding="async" />
+                            }
+                            else if (cover is not null)
+                            {
+                                <img src="@cover.Thumbnail" srcset="@cover.ThumbnailSrcset" sizes="(max-width: 600px) 44vw, 280px" width="300" height="300" alt="" loading="lazy" decoding="async" />
+                            }
+                        </div>
+                        <div class="hm-cat__lbl">
+                            <span>@tile.Category.Name <small>(@tile.Category.Count)</small></span>
+                            <span class="hm-cat__go" aria-hidden="true"><svg class="icon"><use href="#i-arrow" /></svg></span>
+                        </div>
+                    </a>
                 }
             </div>
         </div>
     </section>
 }
 
-@* ───────────── Light spreads: night → warm daylight ───────────── *@
-<div class="dawn" aria-hidden="true" data-dawn data-header-theme="light">
-    <span class="dawn__sun" data-dawn-sun></span>
-</div>
-
-@* ───────────── Scene 4 · Categories ───────────── *@
-<section class="categories" id="collection" aria-labelledby="cat-title" data-header-theme="light">
-    <header class="section-head" data-reveal>
-        <p class="eyebrow">الأصناف</p>
-        <h2 id="cat-title" class="h2">اختر ما يناسب يومك</h2>
-        <p class="section-head__lead">مناديل فائقة الجودة وناعمة للغاية للرفاهية اليومية</p>
-    </header>
-
-    <div class="cat-grid">
-        @foreach (var tile in Model.Categories)
-        {
-            var art = tile.Art;
-            var layout = art?.Layout ?? "square";
-            <a class="cat-tile cat-tile--@layout cat-tile--tone-@(art?.Tone ?? "aqua") @(art?.OnLightPanel == true ? "cat-tile--panel" : "")" href="@SiteUrls.Category(tile.Category)" data-reveal>
-                <span class="cat-tile__light" aria-hidden="true"></span>
-                <span class="cat-tile__media">
-                    @if (art is not null)
-                    {
-                        <img data-parallax="@(layout == "tall" ? "14" : "9")" src="@art.Image.Default" srcset="@art.Image.Srcset"
-                             sizes="(max-width: 767px) 80vw, 34vw" width="@art.Image.Width" height="@art.Image.Height"
-                             alt="" loading="lazy" decoding="async" />
-                    }
-                    else if (tile.CoverProduct?.MainImage is { } cover)
-                    {
-                        <img data-parallax="9" src="@cover.Thumbnail" srcset="@cover.ThumbnailSrcset" sizes="(max-width: 767px) 80vw, 34vw"
-                             width="300" height="300" alt="" loading="lazy" decoding="async" />
-                    }
-                </span>
-                <span class="cat-tile__text">
-                    <span class="cat-tile__count">@ArabicText.ProductCount(tile.Category.Count)</span>
-                    <span class="cat-tile__name">@tile.Category.Name</span>
-                    @if (!string.IsNullOrEmpty(art?.Blurb))
-                    {
-                        <span class="cat-tile__blurb">@art.Blurb</span>
-                    }
-                    <span class="link-arrow">تصفّح الفئة<svg class="icon"><use href="#i-arrow" /></svg></span>
-                </span>
-            </a>
-        }
-    </div>
-</section>
-
-@* ───────────── Scene 5 · Featured products ───────────── *@
-<section class="featured" id="featured" aria-labelledby="featured-title" data-header-theme="light">
-    <header class="section-head section-head--split" data-reveal>
-        <div>
-            <p class="eyebrow">المنتجات</p>
-            <h2 id="featured-title" class="h2">مختارات من المجموعة</h2>
-        </div>
-        <a class="link-arrow" href="@SiteUrls.Shop">كل المنتجات (@ArabicText.Digits(Model.ProductCount))<svg class="icon"><use href="#i-arrow" /></svg></a>
-    </header>
-    <div class="product-grid">
-        @foreach (var product in Model.Featured)
-        {
-            <partial name="_ProductCard" model="product" />
-        }
-    </div>
-</section>
-
-@* ───────────── Scene 6 · Real environments ───────────── *@
-@if (Model.EnvironmentProduct is { } envProduct && Model.Environments.Count > 0)
+@* ===== Offer banner ===== *@
+@if (c.Offer.Show)
 {
-    <section class="spaces" id="spaces" aria-labelledby="spaces-title" data-scene="spaces" data-header-theme="light"
-             style="@Model.Environments[0].Palette.CssVars">
-        <div class="spaces__stage" data-spaces-stage>
-            <div class="env" aria-hidden="true">
-                <div class="env__sky"></div>
-                @{ Mesh("0"); }
+    var offerImage = c.Offer.Image ?? envs[0].Image.Src(envs[0].Image.Widths[0]);
+    var offerVideo = c.Offer.Media == HeroMedia.Video ? c.Offer.Video : null;
+    <section class="wrap" aria-labelledby="offer-title" data-reveal>
+        <div class="hm-offer" style="background-image: url('@offerImage')" data-banner>
+            @if (offerVideo is not null)
+            {
+                @* The picture stays as the cover; banner-video.js loads the video when the banner comes near. *@
+                <video class="hm-offer__video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none"
+                       tabindex="-1" aria-hidden="true" data-banner-video data-src="@offerVideo"></video>
+                <button class="hm-offer__toggle" type="button" data-banner-toggle hidden
+                        aria-label="إيقاف الفيديو مؤقتًا" data-label-pause="إيقاف الفيديو مؤقتًا" data-label-play="تشغيل الفيديو">
+                    <svg class="icon icon--pause"><use href="#i-pause" /></svg>
+                    <svg class="icon icon--play"><use href="#i-play" /></svg>
+                </button>
+            }
+            <div class="hm-offer__in">
+                <h2 id="offer-title">@Multiline(c.Offer.Title)</h2>
+                @if (!string.IsNullOrWhiteSpace(c.Offer.Text)) { <p>@c.Offer.Text</p> }
+                <a class="btn btn--light" href="@c.Offer.ButtonUrl">@c.Offer.ButtonLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
             </div>
-            <div class="spaces__inner">
-            <div class="spaces__copy">
-                <p class="eyebrow">في كل مكان</p>
-                <h2 id="spaces-title" class="h2">منديلٌ يعيش معك</h2>
-                <p class="spaces__lead">@envProduct.Summary.FirstOrDefault()</p>
-                <ol class="spaces__captions">
-                    @for (var i = 0; i < Model.Environments.Count; i++)
+        </div>
+    </section>
+}
+
+@* ===== Bundles: the store's offers category ===== *@
+@if (c.Bundles.Show && offers.Count > 0)
+{
+    <section class="hm-section" id="bundles" aria-labelledby="bundles-title">
+        <div class="wrap">
+            <h2 class="section-title" id="bundles-title" data-reveal>@c.Bundles.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(c.Bundles.Subtitle)) { <p class="section-sub" data-reveal>@c.Bundles.Subtitle</p> }
+        </div>
+        <div class="product-grid hm-grid hm-grid--4">
+            @foreach (var p in offers)
+            {
+                <partial name="_ProductCard" model="p" />
+            }
+        </div>
+    </section>
+}
+
+@* ===== Products ===== *@
+@if (c.Products.Show && Model.Featured.Count > 0)
+{
+<section class="hm-section hm-section--tight-top" id="products" aria-labelledby="products-title">
+    <div class="wrap">
+        <h2 class="section-title" id="products-title" data-reveal>@c.Products.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(c.Products.Subtitle)) { <p class="section-sub" data-reveal>@c.Products.Subtitle</p> }
+    </div>
+    <div class="product-grid hm-grid hm-grid--3">
+        @foreach (var p in Model.Featured)
+        {
+            <partial name="_ProductCard" model="p" />
+        }
+    </div>
+    <div class="cta-row cta-row--center hm-more">
+        <a class="btn btn--ghost" href="@SiteUrls.Shop">عرض كل المنتجات (@Model.ProductCount)<svg class="icon"><use href="#i-arrow" /></svg></a>
+    </div>
+</section>
+}
+
+@* ===== Private label ===== *@
+@if (c.PrivateLabel.Show)
+{
+<section class="hm-section hm-section--tight-top" id="private-label" aria-labelledby="pl-title">
+    <div class="wrap">
+        <div class="hm-pl">
+            <div class="hm-pl__media" data-reveal>
+                @{ var plVideo = c.PrivateLabel.Media == HeroMedia.Video ? c.PrivateLabel.Video : null; }
+                <figure class="hm-pl__photo" data-banner>
+                    @if (c.PrivateLabel.Image is { } plImage)
                     {
-                        <li class="spaces__caption" data-space-caption>
-                            <span class="spaces__caption-num" aria-hidden="true">@((i + 1).ToString("00"))</span>
-                            <span>
-                                <strong>@Model.Environments[i].Title</strong>
-                                <span>@Model.Environments[i].Caption</span>
-                            </span>
-                        </li>
+                        <img src="@plImage" alt="عبوات مناديل أضواء بيروت بعلامة تجارية خاصة" loading="lazy" decoding="async" />
                     }
-                </ol>
-                <div class="spaces__product">
-                    <a class="spaces__product-name" href="@SiteUrls.Product(envProduct)">@envProduct.Name</a>
-                    <div class="spaces__buy">
-                        <p class="price">@envProduct.Price.Display</p>
-                        <a class="btn btn--small" href="@SiteUrls.Product(envProduct)">تفاصيل المنتج</a>
-                        @if (envProduct.InStock && envProduct.IsPurchasable)
+                    else
+                    {
+                        <img src="@envs[2].Image.Src(envs[2].Image.Widths[^1])" srcset="@envs[2].Image.Srcset" sizes="(max-width: 900px) 100vw, 560px"
+                             width="@envs[2].Image.Width" height="@envs[2].Image.Height" alt="عبوة مناديل ماستر معلّقة في مكتب" loading="lazy" decoding="async" />
+                    }
+                    @if (plVideo is not null)
+                    {
+                        @* The picture is the cover; banner-video.js loads the video when the section comes near. *@
+                        <video class="hm-pl__video" muted loop playsinline disablepictureinpicture disableremoteplayback preload="none"
+                               tabindex="-1" aria-hidden="true" data-banner-video data-src="@plVideo"></video>
+                        <button class="hm-pl__toggle" type="button" data-banner-toggle hidden
+                                aria-label="إيقاف الفيديو مؤقتًا" data-label-pause="إيقاف الفيديو مؤقتًا" data-label-play="تشغيل الفيديو">
+                            <svg class="icon icon--pause"><use href="#i-pause" /></svg>
+                            <svg class="icon icon--play"><use href="#i-play" /></svg>
+                        </button>
+                    }
+                </figure>
+                <figure class="hm-pl__inset" aria-hidden="true">
+                    <img src="@(c.PrivateLabel.InsetImage ?? envs[0].Image.Src(envs[0].Image.Widths[0]))" alt="" loading="lazy" decoding="async" />
+                </figure>
+                <div class="hm-pl__badge">
+                    <span class="hm-pl__badge-ic ic-tile ic-tile--sm tone-blue"><svg class="icon"><use href="#i-tag" /></svg></span>
+                    <div><b lang="en">Private Label</b><span>عبوات بشعارك ومواصفاتك</span></div>
+                </div>
+            </div>
+
+            <div class="hm-pl__body" data-reveal>
+                @if (!string.IsNullOrWhiteSpace(c.PrivateLabel.Eyebrow)) { <span class="hm-pl__eyebrow">@c.PrivateLabel.Eyebrow</span> }
+                <h2 class="hm-pl__title" id="pl-title">@c.PrivateLabel.TitleStart @if (!string.IsNullOrWhiteSpace(c.PrivateLabel.TitleHighlight)) {<em>@c.PrivateLabel.TitleHighlight</em>}</h2>
+                @if (!string.IsNullOrWhiteSpace(c.PrivateLabel.Text)) { <p class="hm-pl__text">@c.PrivateLabel.Text</p> }
+
+                @if (c.PrivateLabel.Audience.Any(a => !string.IsNullOrWhiteSpace(a)))
+                {
+                    <ul class="hm-pl__for" aria-label="لمن هذه الخدمة">
+                        @for (var i = 0; i < c.PrivateLabel.Audience.Count; i++)
                         {
-                            <a class="btn btn--small btn--ghost" href="@Store.AddToCart(envProduct.Id)" rel="nofollow">إضافة إلى السلة</a>
+                            if (string.IsNullOrWhiteSpace(c.PrivateLabel.Audience[i])) { continue; }
+                            <li class="tone-@audienceIcons[i].Item2"><span class="ic-tile ic-tile--xs ic-tile--round"><svg class="icon"><use href="#@audienceIcons[i].Item1" /></svg></span>@c.PrivateLabel.Audience[i]</li>
                         }
-                    </div>
+                    </ul>
+                }
+
+                @if (c.PrivateLabel.Features.Any(f => !string.IsNullOrWhiteSpace(f.Title)))
+                {
+                    <ul class="hm-pl__features">
+                        @for (var i = 0; i < c.PrivateLabel.Features.Count; i++)
+                        {
+                            var f = c.PrivateLabel.Features[i];
+                            if (string.IsNullOrWhiteSpace(f.Title)) { continue; }
+                            <li><span class="hm-pl__ic ic-tile tone-@plIcons[i].Item2"><svg class="icon"><use href="#@plIcons[i].Item1" /></svg></span><div><b>@f.Title</b>@if (!string.IsNullOrWhiteSpace(f.Text)) {<span>@f.Text</span>}</div></li>
+                        }
+                    </ul>
+                }
+
+                <div class="hm-pl__actions">
+                    <a class="btn" href="#contact">@c.PrivateLabel.ButtonLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
+                    <a class="hm-pl__wa" href="@brand.WhatsAppUrl" target="_blank" rel="noopener"><svg class="icon"><use href="#i-whatsapp" /></svg>تحدّث معنا عبر واتساب</a>
                 </div>
             </div>
+        </div>
+    </div>
+</section>
+}
 
-            <div class="spaces__frames" data-space-track tabindex="0" aria-label="صور المنتج في المطبخ والمكتب والحمّام">
-                @for (var i = 0; i < Model.Environments.Count; i++)
+@* ===== About / stats ===== *@
+@if (c.About.Show)
+{
+<section class="wrap" id="about" aria-labelledby="about-title">
+    <div class="hm-about" data-reveal>
+        <h2 id="about-title">@c.About.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(c.About.Lead)) { <p class="hm-about__lead">@c.About.Lead</p> }
+        @if (c.About.Stats.Any(s => !string.IsNullOrWhiteSpace(s.Title)))
+        {
+            <div class="hm-stats">
+                @for (var i = 0; i < c.About.Stats.Count; i++)
                 {
-                    var shot = Model.Environments[i];
-                    <figure class="space-frame" data-space-frame style="@shot.Palette.CssVars">
-                        <img src="@shot.Image.Src(720)" srcset="@shot.Image.Srcset" sizes="(max-width: 767px) 78vw, 40vw"
-                             width="@shot.Image.Width" height="@shot.Image.Height" alt="@shot.Alt" loading="lazy" decoding="async" />
-                        <figcaption>@shot.Title</figcaption>
-                    </figure>
+                    var stat = c.About.Stats[i];
+                    if (string.IsNullOrWhiteSpace(stat.Title)) { continue; }
+                    // A leading number ("20+") counts up when the card scrolls into view; anything else is shown as typed.
+                    var number = System.Text.RegularExpressions.Regex.Match(stat.Value ?? "", @"^(\d{1,6})(.*)$");
+                    <div class="hm-stat">
+                        <span class="hm-stat__ic ic-tile ic-tile--round tone-@statIcons[i].Item2"><svg class="icon"><use href="#@statIcons[i].Item1" /></svg></span>
+                        @if (number.Success)
+                        {
+                            <b><span data-count="@number.Groups[1].Value">@number.Groups[1].Value</span>@number.Groups[2].Value</b>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(stat.Value))
+                        {
+                            <b>@stat.Value</b>
+                        }
+                        <h3>@stat.Title</h3>
+                        @if (!string.IsNullOrWhiteSpace(stat.Text)) { <p>@stat.Text</p> }
+                    </div>
                 }
             </div>
+        }
+    </div>
+</section>
+}
+
+@* ===== Why Beirut Lights ===== *@
+@if (c.Why.Show && c.Why.Items.Any(w => !string.IsNullOrWhiteSpace(w.Title)))
+{
+<section class="hm-section" aria-labelledby="why-title">
+    <div class="wrap panel-soft hm-why">
+        <h2 class="section-title" id="why-title" data-reveal>@c.Why.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(c.Why.Subtitle)) { <p class="section-sub" data-reveal>@c.Why.Subtitle</p> }
+        <div class="hm-features">
+            @for (var i = 0; i < c.Why.Items.Count; i++)
+            {
+                var w = c.Why.Items[i];
+                if (string.IsNullOrWhiteSpace(w.Title)) { continue; }
+                <div class="hm-feat" data-reveal><span class="hm-feat__ic ic-tile tone-@whyIcons[i].Item2"><svg class="icon"><use href="#@whyIcons[i].Item1" /></svg></span><h3>@w.Title</h3>@if (!string.IsNullOrWhiteSpace(w.Text)) {<p>@w.Text</p>}</div>
+            }
+        </div>
+    </div>
+</section>
+}
+
+@* ===== In every room: the store's own photography of the hanging pack ===== *@
+@if (c.Rooms.Show && envProduct is not null && envs.Count >= 4)
+{
+    var productUrl = SiteUrls.Product(envProduct);
+    <section class="hm-section hm-soft" aria-labelledby="rooms-title">
+        <div class="wrap">
+            <h2 class="section-title" id="rooms-title" data-reveal>@c.Rooms.Title</h2>
+            <p class="section-sub" data-reveal>@(string.IsNullOrWhiteSpace(c.Rooms.Subtitle) ? envProduct.Name : c.Rooms.Subtitle)</p>
+            <div class="hm-posts">
+                @foreach (var env in new[] { envs[1], envs[3], envs[2] })
+                {
+                    <article class="hm-post" data-reveal>
+                        <a class="hm-post__ph" href="@productUrl" tabindex="-1" aria-hidden="true">
+                            <img src="@env.Image.Src(env.Image.Widths[0])" srcset="@env.Image.Srcset" sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 400px"
+                                 width="@env.Image.Width" height="@env.Image.Height" alt="" loading="lazy" decoding="async" />
+                        </a>
+                        <div class="hm-post__body">
+                            <h3><a href="@productUrl">@env.Title</a></h3>
+                            <p>@env.Caption</p>
+                            <a class="link-arrow" href="@productUrl" aria-label="تفاصيل المنتج: @env.Title">تفاصيل المنتج<svg class="icon"><use href="#i-arrow" /></svg></a>
+                        </div>
+                    </article>
+                }
             </div>
         </div>
     </section>
 }
 
-@* ───────────── Scene 7 · Brand story ───────────── *@
-<section class="story" id="story" aria-labelledby="story-title" data-header-theme="light">
-    <div class="story__grid">
-        <div class="story__years" data-reveal>
-            <span class="story__years-num">+٢٠</span>
-            <span class="story__years-label">عامًا من الخبرة في صناعة المناديل الورقية الفاخرة</span>
-        </div>
-        <div class="story__text" data-reveal>
-            <p class="eyebrow">من نحن</p>
-            <h2 id="story-title" class="h2">الارتقاء بمستوى الراحة اليومية</h2>
-            <p>في شركة أضواء بيروت لصناعة منتجات الورق الصحي نحرص على تقديم مناديل ورقية عالية الجودة، بنعومة فائقة وامتصاص فعّال يمنحكم راحة حقيقية في الاستخدام اليومي، مع سرعة في تجهيز وتسليم الطلبات.</p>
-            <blockquote class="story__quote">
-                <p>توفير تجربة راقية في الضروريات اليومية من خلال تقديم مناديل ورقية فاخرة عالية الجودة تجمع بين الجودة والنعومة والأناقة.</p>
-                <footer>رسالتنا</footer>
-            </blockquote>
-            <a class="link-arrow" href="@SiteUrls.About">اقرأ قصتنا<svg class="icon"><use href="#i-arrow" /></svg></a>
-        </div>
-    </div>
-
-    <ul class="pillars">
-        <li class="pillar" data-reveal>
-            <h3>الإنتاج بالعلامة التجارية الخاصة بك</h3>
-            <p>نتمكن من تلبية طلبات العملاء بإنتاج مخصص يحمل علاماتهم التجارية الخاصة، مع ضمان جودة عالية وأسعار منافسة.</p>
-        </li>
-        <li class="pillar" data-reveal>
-            <h3>المواد الخام</h3>
-            <p>يُعَدّ لب الخشب المادة الخام الرئيسية في صناعة ورق المناديل، حيث يتم معالجته لإنتاج أوراق ناعمة، متينة وصحية للاستعمال اليومي.</p>
-        </li>
-        <li class="pillar" data-reveal>
-            <h3>شهادات الجودة</h3>
-            <p>حصلت شركتنا على عدد كبير من شهادات الجودة والمطابقة المعترف بها، مما يعزز مكانتها في أسواق الشرق الأوسط وأوروبا.</p>
-        </li>
-        <li class="pillar" data-reveal>
-            <h3>الشحن إلى جميع أنحاء العالم</h3>
-            <p>نوفّر لعملائنا جميع التسهيلات والدعم اللازم في عمليات الشحن الدولي، لضمان وصول منتجاتهم بسرعة وكفاءة عالية.</p>
-        </li>
-    </ul>
-
-    <div class="private-label" data-reveal>
-        <div>
-            <p class="eyebrow">Private Label</p>
-            <h3 class="h3">هل تمتلك كافيه، مطعم، فندق أو مؤسسة وتبحث عن لمسة احترافية تحمل اسمك؟</h3>
-            <p>نوفر لك خدمة التعبئة بالعلامة التجارية الخاصة لتصميم وطباعة عبوات المناديل الورقية بشعارك ومواصفاتك الخاصة.</p>
-        </div>
-        <ul class="checklist">
-            <li>تصميم مخصص للغلاف</li>
-            <li>جودة عالية في التصنيع</li>
-            <li>كميات مرنة حسب احتياجك</li>
-            <li>تسليم سريع داخل الأردن وخارجه</li>
-        </ul>
-        <a class="btn" href="@SiteUrls.Contact">اطلب عرض سعر</a>
-    </div>
-
-    <div class="brands" aria-label="علاماتنا التجارية">
-        <ul class="brands__track" data-brands-track>
-            @foreach (var name in new[] { "ماستر", "فيروز", "مونتروزا", "مسايا", "العراقة", "فريز", "بيروت", "خيال" })
+@* ===== Reviews ===== *@
+@if (c.Reviews.Show && reviews.Count > 0)
+{
+<section class="hm-section" aria-labelledby="reviews-title">
+    <div class="wrap">
+        <h2 class="section-title" id="reviews-title" data-reveal>@c.Reviews.Title</h2>
+        <p class="hm-gbadge" data-reveal><span class="hm-stars" aria-hidden="true">★★★★★</span><span>تقييمات منشورة على Google</span></p>
+        <div class="hm-reviews" data-reviews tabindex="0" role="region" aria-label="آراء العملاء">
+            @foreach (var r in reviews)
             {
-                <li>@name</li>
+                <figure class="hm-rev">
+                    <figcaption class="hm-rev__top">
+                        <span class="hm-rev__av" aria-hidden="true">@r.Name.Trim()[..1]</span>
+                        <span><b>@r.Name</b><span class="hm-stars" role="img" aria-label="5 من 5 نجوم">★★★★★</span></span>
+                    </figcaption>
+                    <blockquote lang="@LangOf(r.Text)" dir="auto">@r.Text</blockquote>
+                </figure>
             }
-        </ul>
+        </div>
+        <div class="hm-rev-nav">
+            <button type="button" data-reviews-dir="1" aria-label="السابق"><svg class="icon"><use href="#i-arrow-r" /></svg></button>
+            <button type="button" data-reviews-dir="-1" aria-label="التالي"><svg class="icon"><use href="#i-arrow" /></svg></button>
+        </div>
+    </div>
+</section>
+}
+
+@* ===== Contact ===== *@
+<section class="hm-section hm-section--tight-top" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+        <h2 class="section-title" id="contact-title" data-reveal>@c.Contact.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(c.Contact.Subtitle)) { <p class="section-sub" data-reveal>@c.Contact.Subtitle</p> }
+        <div class="hm-contact" data-reveal>
+            <div class="hm-contact__card">
+                <h3>تواصل</h3>
+                <p>نرد على استفساراتك بأسرع وقت.</p>
+                <div class="hm-ci"><span class="hm-ci__ic ic-tile ic-tile--sm tone-teal"><svg class="icon"><use href="#i-phone" /></svg></span><div><small>الهاتف / واتساب</small><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></div></div>
+                <div class="hm-ci"><span class="hm-ci__ic ic-tile ic-tile--sm tone-amber"><svg class="icon"><use href="#i-mail" /></svg></span><div><small>البريد الإلكتروني</small><a href="mailto:@brand.Email">@brand.Email</a></div></div>
+                <div class="hm-ci"><span class="hm-ci__ic ic-tile ic-tile--sm tone-rose"><svg class="icon"><use href="#i-pin" /></svg></span><div><small>العنوان</small><span>@brand.AddressAr</span></div></div>
+            </div>
+            @* No server-side mail: the form opens a WhatsApp chat with the company, pre-filled with the message (home.js). *@
+            <form class="hm-form" action="@brand.WhatsAppUrl" method="get" target="_blank" data-whatsapp-form data-whatsapp="@brand.WhatsAppUrl">
+                <h3>أرسل لنا رسالة</h3>
+                <p>املأ النموذج وسيفتح واتساب برسالتك جاهزة للإرسال.</p>
+                <div class="hm-form__row">
+                    <label class="hm-field">الاسم<input name="name" required autocomplete="name" placeholder="اسمك الكامل" /></label>
+                    <label class="hm-field">رقم الهاتف<input name="phone" type="tel" required autocomplete="tel" placeholder="07XXXXXXXX" dir="ltr" /></label>
+                </div>
+                <label class="hm-field">نوع الطلب
+                    <select name="type">
+                        <option>طلب منتجات</option>
+                        <option>عروض الجملة</option>
+                        <option>علامة تجارية خاصة (Private Label)</option>
+                        <option>استفسار عام</option>
+                    </select>
+                </label>
+                <label class="hm-field">الرسالة<textarea name="message" placeholder="كيف يمكننا مساعدتك؟"></textarea></label>
+                <p class="hm-form__error" data-form-error hidden>يرجى إدخال الاسم ورقم الهاتف.</p>
+                <button class="btn" type="submit">إرسال عبر واتساب<svg class="icon"><use href="#i-whatsapp" /></svg></button>
+            </form>
+            @if (mapEmbed is not null)
+            {
+                <div class="hm-map"><iframe title="موقع الشركة على الخريطة" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="@mapEmbed"></iframe></div>
+            }
+        </div>
     </div>
 </section>
 
-@* ───────────── Scene 8 · Final call to action ───────────── *@
-<section class="finale" id="contact-cta" aria-labelledby="finale-title" data-scene="finale" data-header-theme="light" data-pointer-stage
-         style="--glow: #fff0d6; @SceneArt.Finale.CssVars">
-    <div class="env" aria-hidden="true">
-        <div class="env__sky"></div>
-        @{ Mesh("0"); }
-        <div class="env__glow" data-finale-glow></div>
-        @{ Floaters(SceneArt.FinaleFloaters, "finale"); }
-    </div>
-    <div class="finale__inner">
-        <figure class="finale__product" data-finale-product aria-hidden="true">
-            <img src="/images/scene/araqa-180-side-720.webp" srcset="/images/scene/araqa-180-side-720.webp 720w, /images/scene/araqa-180-side-1200.webp 1200w"
-                 sizes="(max-width: 767px) 80vw, 520px" width="1200" height="526" alt="" loading="lazy" decoding="async" />
-        </figure>
-        <p class="eyebrow">@brand.NameAr · <span lang="en">@brand.NameEn</span></p>
-        <h2 id="finale-title" class="display display--md">أضيئوا يومكم <em>بالنعومة</em></h2>
-        <div class="cta-row cta-row--center">
-            <a class="btn" href="@SiteUrls.Shop">تسوّق كل المنتجات</a>
-            <a class="btn btn--ghost" href="@SiteUrls.Contact">تواصل معنا</a>
-        </div>
-        <ul class="finale__contact">
-            <li><svg class="icon"><use href="#i-phone" /></svg><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></li>
-            <li><svg class="icon"><use href="#i-mail" /></svg><a href="mailto:@brand.Email">@brand.Email</a></li>
-            <li><svg class="icon"><use href="#i-pin" /></svg><span>@brand.AddressAr</span></li>
-        </ul>
+@* ===== Social ===== *@
+<section class="wrap hm-social" aria-labelledby="social-title" data-reveal>
+    <h2 id="social-title">تابعنا على مواقع التواصل الاجتماعي</h2>
+    <div class="hm-soc">
+        @if (!string.IsNullOrEmpty(brand.FacebookUrl))
+        {
+            <a class="hm-soc--fb" href="@brand.FacebookUrl" target="_blank" rel="noopener" aria-label="فيسبوك"><svg class="icon"><use href="#i-facebook" /></svg></a>
+        }
+        @if (!string.IsNullOrEmpty(brand.InstagramUrl))
+        {
+            <a class="hm-soc--ig" href="@brand.InstagramUrl" target="_blank" rel="noopener" aria-label="إنستغرام"><svg class="icon"><use href="#i-instagram" /></svg></a>
+        }
+        @if (!string.IsNullOrEmpty(brand.XUrl))
+        {
+            <a class="hm-soc--x" href="@brand.XUrl" target="_blank" rel="noopener" aria-label="إكس (تويتر)"><svg class="icon"><use href="#i-x" /></svg></a>
+        }
+        <a class="hm-soc--wa" href="@brand.WhatsAppUrl" target="_blank" rel="noopener" aria-label="واتساب"><svg class="icon"><use href="#i-whatsapp" /></svg></a>
     </div>
 </section>

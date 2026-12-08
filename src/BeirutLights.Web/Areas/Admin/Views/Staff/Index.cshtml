@@ -1,0 +1,51 @@
+@model List<StaffMember>
+@{
+    var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+<div class="adm-head"><h1>فريق العمل</h1></div>
+
+<section class="adm-card adm-form">
+    <h2>إضافة صلاحية</h2>
+    <p class="acc-field__hint">يُنشئ الشخص حسابه في الموقع أولًا (ويختار كلمة مروره بنفسه)، ثم تمنحه الصلاحية هنا ببريده.</p>
+    <form class="adm-toolbar" method="post" action="/admin/staff/grant/">
+        @Html.AntiForgeryToken()
+        <input type="email" name="email" placeholder="البريد الإلكتروني" dir="ltr" required aria-label="البريد الإلكتروني" />
+        <select name="role" aria-label="الصلاحية">
+            @foreach (var r in StaffRoles.All)
+            {
+                <option value="@r">@StaffRoles.Label(r)</option>
+            }
+        </select>
+        <button class="btn btn--small" type="submit">منح الصلاحية</button>
+    </form>
+    <ul class="adm-muted" style="padding-inline-start:18px">
+        <li><b>مدير النظام:</b> كل شيء، بما في ذلك الإعدادات وفريق العمل وسجل النشاط.</li>
+        <li><b>مدير المتجر:</b> الطلبات والمنتجات والفئات ورموز الخصم والعملاء.</li>
+        <li><b>خدمة العملاء:</b> الطلبات والعملاء فقط.</li>
+    </ul>
+</section>
+
+<div class="adm-card adm-table-wrap">
+    <table class="adm-table">
+        <thead><tr><th>الموظف</th><th>الصلاحية</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@(s.User.FullName ?? s.User.Email)<br /><small class="adm-muted">@s.User.Email</small></td>
+                    <td>@string.Join("، ", s.Roles.Select(StaffRoles.Label))</td>
+                    <td>
+                        @if (s.User.Id != me)
+                        {
+                            <form method="post" action="/admin/staff/@s.User.Id/revoke/" data-confirm="إزالة صلاحيات @s.User.Email؟">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn--danger btn--tiny" type="submit">إزالة</button>
+                            </form>
+                        }
+                        else { <span class="adm-muted">أنت</span> }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

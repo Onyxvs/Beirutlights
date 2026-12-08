@@ -12,6 +12,7 @@ public class SiteIntegrationTests(SiteIntegrationTests.Factory factory) : IClass
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting("Store:UseSnapshotOnly", "true");
+            builder.UseSetting("Database:Provider", "Sqlite"); // never the developer's PostgreSQL
             builder.UseSetting("Analytics:FacebookPixelId", "");
             builder.UseEnvironment("Development");
         }
@@ -24,19 +25,19 @@ public class SiteIntegrationTests(SiteIntegrationTests.Factory factory) : IClass
     {
         var html = await _client.GetStringAsync("/");
 
-        foreach (var marker in new[] { "data-scene=\"cinema\"", "data-scene=\"morph\"", "id=\"collection\"", "id=\"featured\"", "data-scene=\"spaces\"", "id=\"story\"", "data-scene=\"finale\"" })
+        foreach (var marker in new[] { "id=\"top\"", "id=\"categories\"", "id=\"bundles\"", "id=\"products\"", "id=\"private-label\"", "id=\"about\"", "id=\"contact\"" })
             Assert.Contains(marker, html);
 
-        Assert.Contains("العراقة – مناديل 180 منديل (10 عبوات)", html); // hero product from the catalog
-        Assert.Contains("د.ا 2.75", html);                               // its real price
-        Assert.Contains("https://beirutlights.com/cart/?add-to-cart=1798", html);
+        Assert.Contains("ماستر – 340 منديل (10 عبوات) مع حبة زيادة", html); // hero product from the catalog
+        Assert.Contains("د.ا 7.00", html);                                 // its real price
+        Assert.Contains("/cart/add/?add-to-cart=1857", html);
         Assert.Contains("<h1", html);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "<h1[ >]"));
-        // Hero video: muted inline loop, file chosen client-side, linked to the فيروز product it shows
+        // Hero video: muted inline loop, file chosen client-side, linked to the فريز product it shows
         Assert.Contains("data-promo-video", html);
         Assert.Contains("muted loop playsinline", html);
-        Assert.Contains("/video/beirut-lights-promo-720.mp4", html);
-        Assert.Contains("https://beirutlights.com/cart/?add-to-cart=1209", html);
+        Assert.Contains("/video/beirut-lights-lifestyle-720.mp4", html);
+        Assert.Contains("/cart/add/?add-to-cart=510", html);
         Assert.Contains("rel=\"canonical\" href=\"https://beirutlights.com/\"", html);
         Assert.Contains("og:image", html);
     }
@@ -84,10 +85,33 @@ public class SiteIntegrationTests(SiteIntegrationTests.Factory factory) : IClass
     }
 
     [Fact]
+    public async Task Robots_and_sitemap_list_the_public_pages()
+    {
+        var robots = await _client.GetStringAsync("/robots.txt");
+        Assert.Contains("Disallow: /admin/", robots);
+        Assert.Contains("Sitemap: https://beirutlights.com/sitemap.xml", robots);
+
+        var sitemap = await _client.GetStringAsync("/sitemap.xml");
+        Assert.Contains("<loc>https://beirutlights.com/shop/</loc>", sitemap);
+        Assert.Contains("<loc>https://beirutlights.com/product/%D8%A8%D9%8A%D8%B1%D9%88%D8%AA/</loc>", sitemap);
+        Assert.DoesNotContain("/admin/", sitemap);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/sitemap_index.xml")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Product_photos_are_served_by_this_site_at_their_wordpress_paths()
+    {
+        // The catalog keeps the WordPress image URLs; the files themselves now live in wwwroot/wp-content/uploads.
+        var response = await _client.GetAsync("/wp-content/uploads/2024/11/3-300x300.png");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Product_page_has_buy_form_and_honest_structured_data()
     {
         var html = await _client.GetStringAsync("/product/%d8%a8%d9%8a%d8%b1%d9%88%d8%aa/");
-        Assert.Contains("action=\"https://beirutlights.com/cart/\"", html);
+        Assert.Contains("action=\"/cart/add/\"", html);
         Assert.Contains("name=\"add-to-cart\" value=\"1210\"", html);
         Assert.Contains("\"@type\":\"Product\"", html);
         Assert.Contains("\"price\":\"7.00\"", html);

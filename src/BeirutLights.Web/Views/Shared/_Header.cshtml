@@ -1,21 +1,16 @@
+@inject PageContentStore Pages
 @{
     var brand = BrandAccessor.Value;
     var path = Uri.UnescapeDataString(Context.Request.Path.Value ?? "/").TrimEnd('/') + "/";
-    var offersSlug = "عروض";
-    var nav = new (string Href, string Label, bool Active)[]
-    {
-        ("/", "الصفحة الرئيسية", path == "/"),
-        (SiteUrls.Shop, "المنتجات", path.StartsWith("/shop/") || path.StartsWith("/product/") || (path.StartsWith("/product-category/") && !path.Contains(offersSlug))),
-        (SiteUrls.Category(offersSlug), "عروض", path.Contains("/product-category/" + offersSlug)),
-        (SiteUrls.About, "نبذة عنا", path.StartsWith(SiteUrls.About)),
-        (SiteUrls.Contact, "تواصل معنا", path.StartsWith(SiteUrls.Contact))
-    };
+    // The menu is edited in the admin (/admin/pages/layout/).
+    var chrome = Pages.Load<SiteChromeContent>(SiteChromeContent.Key);
+    var active = chrome.ActiveHeaderLink(path);
+    var nav = chrome.HeaderLinks.Select(l => (Href: l.Url, l.Label, Active: ReferenceEquals(l, active))).ToList();
 }
 <header class="site-header" data-header>
     <div class="site-header__bar">
         <a class="brand-mark" href="/" aria-label="@brand.NameAr – @brand.NameEn، الصفحة الرئيسية">
-            <img class="brand-mark__logo brand-mark__logo--light" src="~/images/brand/logo-white-320.webp" width="320" height="95" alt="" />
-            <img class="brand-mark__logo brand-mark__logo--dark" src="~/images/brand/logo-navy-320.webp" width="320" height="122" alt="" />
+            <img class="brand-mark__logo" src="~/images/brand/logo-navy-320.webp" width="320" height="122" alt="" />
         </a>
 
         <nav class="site-nav" id="site-nav" aria-label="القائمة الرئيسية" data-nav>
@@ -32,18 +27,15 @@
         </nav>
 
         <div class="site-actions">
-            <a class="site-actions__phone" href="@brand.PhoneHref" dir="ltr" aria-label="اتصل بنا: @brand.Phone">@brand.Phone</a>
             <a class="icon-btn" href="@(SiteUrls.Shop)#search" data-search-toggle aria-controls="site-search" aria-expanded="false" aria-label="البحث عن المنتجات">
                 <svg class="icon"><use href="#i-search" /></svg>
-            </a>
-            <a class="icon-btn icon-btn--hide-sm" href="@Store.Wishlist" aria-label="قائمة الرغبات" rel="nofollow">
-                <svg class="icon"><use href="#i-heart" /></svg>
             </a>
             <a class="icon-btn icon-btn--hide-sm" href="@Store.Account" aria-label="حسابي – تسجيل الدخول" rel="nofollow">
                 <svg class="icon"><use href="#i-user" /></svg>
             </a>
-            <a class="icon-btn" href="@Store.Cart" aria-label="سلة المشتريات" rel="nofollow">
+            <a class="icon-btn icon-btn--cart" href="@Store.Cart" aria-label="سلة المشتريات" rel="nofollow">
                 <svg class="icon"><use href="#i-bag" /></svg>
+                @await Component.InvokeAsync("CartBadge")
             </a>
             <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-controls="site-nav" aria-expanded="false" aria-label="فتح القائمة">
                 <svg class="icon icon--open"><use href="#i-menu" /></svg>

@@ -7,7 +7,7 @@
     var ogImage = seo.ImageUrl ?? siteUrl + "/images/og/beirut-lights-og.jpg";
     var theme = ViewData["Theme"] as string ?? "light";
     var pixelId = AnalyticsAccessor.Value.FacebookPixelId;
-    const string FontsUrl = "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap";
+    const string FontsUrl = "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap";
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="@theme">
@@ -24,7 +24,7 @@
     {
         <link rel="canonical" href="@canonical" />
     }
-    <meta name="theme-color" content="#fffefc" />
+    <meta name="theme-color" content="#ffffff" />
 
     <meta property="og:locale" content="ar_AR" />
     <meta property="og:site_name" content="@brand.NameAr – @brand.NameEn" />
@@ -53,9 +53,8 @@
     <link rel="stylesheet" href="@FontsUrl" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="@FontsUrl" /></noscript>
 
-    <link rel="stylesheet" href="~/css/lighting-base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
-    <link rel="stylesheet" href="~/css/lighting-responsive.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
 
     <script type="application/ld+json">
@@ -92,6 +91,9 @@
     </main>
 
     <partial name="_Footer" />
+
+    <a class="float-wa" href="@brand.WhatsAppUrl" target="_blank" rel="noopener" aria-label="الدردشة عبر واتساب"><svg class="icon"><use href="#i-whatsapp" /></svg></a>
+    <button class="to-top" type="button" data-to-top aria-label="العودة إلى الأعلى"><svg class="icon"><use href="#i-up" /></svg></button>
 
     <script src="~/js/site.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)

@@ -1,11 +1,14 @@
+@inject PageContentStore Pages
 @{
     var brand = BrandAccessor.Value;
+    // Texts and link columns are edited in the admin (/admin/pages/layout/); contact details come from the contact tab.
+    var chrome = Pages.Load<SiteChromeContent>(SiteChromeContent.Key);
 }
-<footer class="site-footer" data-header-theme="light">
+<footer class="site-footer" data-header-theme="dark">
     <div class="site-footer__inner">
         <div class="site-footer__brand">
-            <img src="~/images/brand/logo-navy-320.webp" width="320" height="122" alt="@brand.NameAr – @brand.NameEn" loading="lazy" />
-            <p>@brand.LegalNameAr</p>
+            <img src="~/images/brand/logo-white-320.webp" width="320" height="95" alt="@brand.NameAr – @brand.NameEn" loading="lazy" />
+            @if (!string.IsNullOrWhiteSpace(chrome.FooterText)) { <p>@chrome.FooterText</p> }
             <ul class="social">
                 @if (!string.IsNullOrEmpty(brand.FacebookUrl))
                 {
@@ -19,51 +22,45 @@
                 {
                     <li><a href="@brand.XUrl" rel="noopener" target="_blank" aria-label="إكس (تويتر)"><svg class="icon"><use href="#i-x" /></svg></a></li>
                 }
+                <li><a href="@brand.WhatsAppUrl" rel="noopener" target="_blank" aria-label="واتساب"><svg class="icon"><use href="#i-whatsapp" /></svg></a></li>
             </ul>
         </div>
 
-        <nav class="site-footer__col" aria-label="الفئات">
-            <h2>فئات</h2>
-            <ul>
-                <li><a href="@SiteUrls.Category("مناديل-وجه")">مناديل وجه</a></li>
-                <li><a href="@SiteUrls.Category("رول-مطبخ")">رول مطبخ</a></li>
-                <li><a href="@SiteUrls.Category("تواليت-رول")">تواليت رول</a></li>
-                <li><a href="@SiteUrls.Category("عروض")">عروض</a></li>
-            </ul>
-        </nav>
-
-        <nav class="site-footer__col" aria-label="روابط مفيدة">
-            <h2>روابط مفيدة</h2>
-            <ul>
-                <li><a href="/">الصفحة الرئيسية</a></li>
-                <li><a href="@SiteUrls.About">نبذة عنا</a></li>
-                <li><a href="@SiteUrls.Shop">المتجر</a></li>
-                <li><a href="@SiteUrls.Contact">تواصل معنا</a></li>
-                <li><a href="@Store.Account" rel="nofollow">حسابي</a></li>
-                <li><a href="@Store.Wishlist" rel="nofollow">قائمة الرغبات</a></li>
-                <li><a href="@Store.Cart" rel="nofollow">سلة المشتريات</a></li>
-            </ul>
-        </nav>
+        @foreach (var column in new[] { chrome.FooterColumn1, chrome.FooterColumn2 }.Where(c => c.Links.Count > 0))
+        {
+            <nav class="site-footer__col" aria-label="@column.Title">
+                @if (!string.IsNullOrWhiteSpace(column.Title)) { <h2>@column.Title</h2> }
+                <ul>
+                    @foreach (var link in column.Links)
+                    {
+                        <li><a href="@link.Url" rel="@(link.Url.StartsWith("/account") || link.Url.StartsWith("/cart") ? "nofollow" : null)">@link.Label</a></li>
+                    }
+                </ul>
+            </nav>
+        }
 
         <div class="site-footer__col">
-            <h2>للمبيعات والدعم</h2>
+            <h2>@chrome.ContactTitle</h2>
             <ul class="contact-list">
-                <li><svg class="icon"><use href="#i-phone" /></svg><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></li>
-                <li><svg class="icon"><use href="#i-mail" /></svg><a href="mailto:@brand.Email">@brand.Email</a></li>
+                <li><span class="ic-tile ic-tile--xs tone-rose"><svg class="icon"><use href="#i-pin" /></svg></span><span>@brand.AddressAr</span></li>
+                <li><span class="ic-tile ic-tile--xs tone-teal"><svg class="icon"><use href="#i-phone" /></svg></span><a href="@brand.PhoneHref" dir="ltr">@brand.Phone</a></li>
+                <li><span class="ic-tile ic-tile--xs tone-amber"><svg class="icon"><use href="#i-mail" /></svg></span><a href="mailto:@brand.Email">@brand.Email</a></li>
                 @if (!string.IsNullOrEmpty(brand.SecondaryEmail))
                 {
-                    <li><svg class="icon"><use href="#i-mail" /></svg><a href="mailto:@brand.SecondaryEmail">@brand.SecondaryEmail</a></li>
+                    <li><span class="ic-tile ic-tile--xs tone-amber"><svg class="icon"><use href="#i-mail" /></svg></span><a href="mailto:@brand.SecondaryEmail">@brand.SecondaryEmail</a></li>
                 }
-                <li><svg class="icon"><use href="#i-pin" /></svg><span>@brand.AddressAr</span></li>
             </ul>
+            @if (chrome.ShowFooterSearch)
+            {
             <form class="footer-search" action="@SiteUrls.Shop" method="get" role="search">
                 <label class="visually-hidden" for="footer-search-input">البحث عن المنتجات</label>
                 <input id="footer-search-input" type="search" name="s" placeholder="البحث عن المنتجات" />
                 <button type="submit" aria-label="بحث"><svg class="icon"><use href="#i-search" /></svg></button>
             </form>
+            }
         </div>
     </div>
     <div class="site-footer__legal">
-        <p>حقوق النشر © @DateTime.UtcNow.Year @brand.LegalNameAr. جميع الحقوق محفوظة.</p>
+        <p>@chrome.CopyrightText</p>
     </div>
 </footer>

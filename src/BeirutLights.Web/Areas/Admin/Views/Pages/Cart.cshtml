@@ -1,0 +1,77 @@
+@model CartPagesEditModel
+@{
+    var cart = Model.Cart;
+    var co = Model.Checkout;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    void Text(string name, string label, string? value, string? hint = null, int max = 80)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><input name="@name" value="@value" maxlength="@max" /><span class="acc-error">@Err(name)</span></label>
+    }
+    void Area(string name, string label, string? value, string? hint = null)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><textarea name="@name" rows="2" maxlength="3000">@value</textarea><span class="acc-error">@Err(name)</span></label>
+    }
+}
+<partial name="_PagesTabs" model="@("cart")" />
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+<p class="adm-muted">رسوم التوصيل والحد الأدنى للتوصيل المجاني تُضبط من <a href="/admin/settings/">الإعدادات</a>، ورموز الخصم من <a href="/admin/coupons/">رموز الخصم</a>. أسماء حقول النموذج ورسائل الأخطاء ثابتة.</p>
+
+<form class="adm-form" method="post" action="/admin/pages/cart/">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form">
+        <h2>سلة المشتريات</h2>
+        <div class="adm-form__row">
+            @{ Text("Cart.Title", "العنوان", cart.Title, "يظهر أيضًا في مسار التنقل"); }
+            @{ Text("Cart.SummaryTitle", "عنوان الملخص", cart.SummaryTitle); }
+        </div>
+        <div class="adm-form__row">
+            @{ Text("Cart.CheckoutLabel", "زر إتمام الطلب", cart.CheckoutLabel, max: 40); }
+            @{ Text("Cart.ContinueLabel", "رابط متابعة التسوق", cart.ContinueLabel, max: 40); }
+        </div>
+        @{ Area("Cart.Note", "ملاحظة تحت زر إتمام الطلب", cart.Note, "فارغ = بدون، مثل: التوصيل خلال ٢٤–٤٨ ساعة داخل عمّان"); }
+        <label class="acc-check adm-home__show"><input type="checkbox" name="Cart.ShowCoupon" value="true" checked="@cart.ShowCoupon" /><input type="hidden" name="Cart.ShowCoupon" value="false" />إظهار حقل رمز الخصم</label>
+        <fieldset class="adm-home__group">
+            <legend>عندما تكون السلة فارغة</legend>
+            <div class="adm-form__row">
+                @{ Text("Cart.EmptyTitle", "العنوان", cart.EmptyTitle); }
+                @{ Text("Cart.EmptyButtonLabel", "نص الزر", cart.EmptyButtonLabel, max: 40); }
+            </div>
+            @{ Area("Cart.EmptyText", "النص", cart.EmptyText, "فارغ = بدون"); }
+        </fieldset>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>صفحة إتمام الطلب</h2>
+        @{ Text("Checkout.Title", "العنوان", co.Title); }
+        <div class="adm-form__row">
+            @{ Text("Checkout.ContactTitle", "الخطوة ١", co.ContactTitle); }
+            @{ Text("Checkout.AddressTitle", "الخطوة ٢", co.AddressTitle); }
+            @{ Text("Checkout.PaymentTitle", "الخطوة ٣", co.PaymentTitle); }
+        </div>
+        <div class="adm-form__row">
+            @{ Text("Checkout.CodTitle", "اسم طريقة الدفع", co.CodTitle); }
+            @{ Text("Checkout.CodText", "شرحها", co.CodText, max: 200); }
+        </div>
+        @{ Text("Checkout.NotePlaceholder", "مثال داخل حقل الملاحظات", co.NotePlaceholder, max: 120); }
+        @{ Text("Checkout.PlaceLabel", "زر تأكيد الطلب", co.PlaceLabel, max: 40); }
+        @{ Area("Checkout.PlaceNote", "النص تحت الزر", co.PlaceNote, "فارغ = بدون"); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>رسالة الشكر بعد الطلب</h2>
+        @{ Text("Checkout.ThanksTitle", "العنوان", co.ThanksTitle, max: 120); }
+        <p class="acc-field__hint">يليه دائمًا رقم الطلب وهاتف العميل تلقائيًا.</p>
+        @{ Area("Checkout.ThanksText", "سطر إضافي", co.ThanksText, "فارغ = بدون، مثل: تابعنا على إنستغرام لعروض حصرية"); }
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ السلة وإتمام الطلب</button>
+        <a class="btn btn--ghost" href="/cart/" target="_blank" rel="noopener">عرض السلة</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/pages/cart/reset/" onsubmit="return confirm('إرجاع نصوص السلة وإتمام الطلب إلى الأصل؟');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع السلة وإتمام الطلب إلى الأصل</button>
+</form>

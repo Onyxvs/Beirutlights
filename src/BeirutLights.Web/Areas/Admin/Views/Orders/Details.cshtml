@@ -1,0 +1,107 @@
+@model Order
+@{
+    var next = OrderService.AllowedNext(Model.Status);
+}
+<div class="adm-head">
+    <h1>الطلب <span dir="ltr">@Model.Number</span> <span class="acc-status acc-status--@Model.Status">@NotificationService.StatusLabel(Model.Status)</span></h1>
+    <div class="adm-head__actions">
+        <a class="btn btn--ghost btn--small" href="/admin/orders/">كل الطلبات</a>
+        <a class="btn btn--ghost btn--small" href="/orders/@Model.Number/?key=@Model.AccessKey.ToString("N")" target="_blank" rel="noopener">صفحة العميل</a>
+    </div>
+</div>
+
+<div class="adm-grid">
+    <section class="adm-card" aria-labelledby="status-title">
+        <h2 id="status-title">تحديث الحالة</h2>
+        @if (next.Count == 0)
+        {
+            <p class="adm-muted">هذه الحالة نهائية.</p>
+        }
+        else
+        {
+            <form class="adm-form" method="post" action="/admin/orders/@Model.Id/status/">
+                @Html.AntiForgeryToken()
+                <label class="acc-field">
+                    <span>الحالة الجديدة</span>
+                    <select name="status">
+                        @foreach (var s in next)
+                        {
+                            <option value="@s">@NotificationService.StatusLabel(s)</option>
+                        }
+                    </select>
+                </label>
+                <label class="acc-field">
+                    <span>ملاحظة للعميل <small class="acc-field__hint">(اختياري، تظهر في سجل الطلب)</small></span>
+                    <input name="note" maxlength="500" placeholder="مثل: مع شركة التوصيل، يصل غدًا" />
+                </label>
+                <p class="acc-field__hint">يُبلَّغ العميل في حسابه وبالبريد الإلكتروني (عند تفعيل البريد). الإلغاء يعيد الكميات إلى المخزون.</p>
+                <div class="adm-actions"><button class="btn" type="submit">حفظ الحالة</button></div>
+            </form>
+        }
+        <h2 style="margin-top:20px">السجل</h2>
+        <ol class="co-history">
+            @foreach (var h in Model.History)
+            {
+                <li><b>@NotificationService.StatusLabel(h.Status)</b> <span dir="ltr">@AdminText.D(h.CreatedAt)</span>@(h.Note is null ? "" : " — " + h.Note)</li>
+            }
+        </ol>
+    </section>
+
+    <section class="adm-card" aria-labelledby="customer-title">
+        <h2 id="customer-title">العميل والتوصيل</h2>
+        <p>
+            <b>@Model.CustomerName</b>@(Model.UserId is null ? " (زائر)" : "")<br />
+            <a href="tel:@Model.Phone" dir="ltr">@Jordan.FormatMobile(Model.Phone)</a> ·
+            <a href="https://wa.me/@Model.Phone.TrimStart('+')" target="_blank" rel="noopener">واتساب</a> ·
+            <a href="mailto:@Model.Email">@Model.Email</a>
+        </p>
+        <p style="margin-top:10px">@Model.Governorate، @Model.City، @Model.Street@(Model.Building is null ? "" : "، " + Model.Building)
+            @if (Model.AddressDetails is not null) { <br />@Model.AddressDetails }</p>
+        @if (Model.CustomerNote is not null)
+        {
+            <p style="margin-top:10px"><b>ملاحظة العميل:</b> @Model.CustomerNote</p>
+        }
+        <p class="adm-muted" style="margin-top:10px">تاريخ الطلب <span dir="ltr">@AdminText.D(Model.CreatedAt)</span> · الدفع عند الاستلام</p>
+        @if (Model.UserId is not null)
+        {
+            <p style="margin-top:10px"><a class="acc-link" href="/admin/customers/@Model.UserId/">ملف العميل</a></p>
+        }
+
+        <form class="adm-form" method="post" action="/admin/orders/@Model.Id/note/" style="margin-top:18px">
+            @Html.AntiForgeryToken()
+            <label class="acc-field">
+                <span>ملاحظة داخلية <small class="acc-field__hint">(لا يراها العميل)</small></span>
+                <textarea name="staffNote" maxlength="2000">@Model.StaffNote</textarea>
+            </label>
+            <div class="adm-actions"><button class="btn btn--ghost btn--small" type="submit">حفظ الملاحظة</button></div>
+        </form>
+    </section>
+</div>
+
+<section class="adm-card" aria-labelledby="items-title">
+    <h2 id="items-title">المنتجات</h2>
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead><tr><th></th><th>المنتج</th><th>الرمز</th><th>السعر</th><th>الكمية</th><th>المجموع</th></tr></thead>
+            <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr>
+                        <td>@if (i.ImageUrl is not null) { <img src="@i.ImageUrl" alt="" loading="lazy" /> }</td>
+                        <td><a href="/admin/products/@i.ProductId/">@i.ProductName</a></td>
+                        <td class="adm-muted">@i.Sku</td>
+                        <td class="num">@CommerceAccessor.M(i.UnitPrice)</td>
+                        <td>@i.Quantity</td>
+                        <td class="num">@CommerceAccessor.M(i.LineTotal)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="5">المجموع الفرعي</td><td class="num">@CommerceAccessor.M(Model.Subtotal)</td></tr>
+                @if (Model.Discount > 0) { <tr><td colspan="5">الخصم (<span dir="ltr">@Model.CouponCode</span>)</td><td class="num">− @CommerceAccessor.M(Model.Discount)</td></tr> }
+                <tr><td colspan="5">التوصيل</td><td class="num">@CommerceAccessor.M(Model.ShippingFee)</td></tr>
+                <tr><td colspan="5"><b>الإجمالي</b></td><td class="num"><b>@CommerceAccessor.M(Model.Total)</b></td></tr>
+            </tfoot>
+        </table>
+    </div>
+</section>

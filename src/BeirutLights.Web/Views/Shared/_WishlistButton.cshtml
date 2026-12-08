@@ -1,0 +1,24 @@
+@model int
+@inject WishlistService Wishlist
+@{
+    // Heart toggle: a POST form for signed-in customers; guests are sent to sign in and come back to this page.
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var css = ViewData["WishlistClass"] as string ?? "wish-btn";
+    var inList = await Wishlist.ContainsAsync(Model);
+}
+@if (Wishlist.SignedIn)
+{
+    <form class="@css" asp-controller="Wishlist" asp-action="Toggle" method="post">
+        <input type="hidden" name="productId" value="@Model" />
+        <input type="hidden" name="returnUrl" value="@here" />
+        <button type="submit" aria-pressed="@(inList ? "true" : "false")" aria-label="@(inList ? "إزالة من المفضلة" : "أضف إلى المفضلة")">
+            <svg class="icon"><use href="#@(inList ? "i-heart-fill" : "i-heart")" /></svg>
+        </button>
+    </form>
+}
+else
+{
+    <a class="@css" href="/account/login/?returnUrl=@Uri.EscapeDataString(here)" rel="nofollow" aria-label="سجّل الدخول لإضافة المنتج إلى المفضلة">
+        <svg class="icon"><use href="#i-heart" /></svg>
+    </a>
+}

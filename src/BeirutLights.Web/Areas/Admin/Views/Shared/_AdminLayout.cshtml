@@ -1,0 +1,92 @@
+@{
+    var seo = ViewData["Seo"] as SeoMeta;
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var isAdmin = User.IsInRole(StaffRoles.Admin);
+    var canCatalog = isAdmin || User.IsInRole(StaffRoles.Manager);
+    var role = StaffRoles.All.FirstOrDefault(User.IsInRole);
+    var nav = new List<(string Controller, string Label, string Icon)>
+    {
+        ("Dashboard", "نظرة عامة", "i-layers"),
+        ("Orders", "الطلبات", "i-bag"),
+        ("Customers", "العملاء", "i-user")
+    };
+    if (canCatalog)
+    {
+        nav.Add(("Homepage", "صفحات الموقع", "i-star"));
+        nav.Add(("Products", "المنتجات", "i-tag"));
+        nav.Add(("Categories", "الفئات", "i-menu"));
+        nav.Add(("Coupons", "رموز الخصم", "i-star"));
+    }
+    if (isAdmin)
+    {
+        nav.Add(("Settings", "الإعدادات", "i-globe"));
+        nav.Add(("Staff", "فريق العمل", "i-shield"));
+        nav.Add(("Audit", "سجل النشاط", "i-award"));
+    }
+    var flash = TempData["AdminFlash"] as string;
+    var flashOk = TempData["AdminFlashOk"] is not false;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@(seo?.Title ?? "لوحة التحكم")</title>
+    <link rel="icon" href="~/images/brand/favicon-32.png" sizes="32x32" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="adm">
+    <partial name="_Icons" />
+    <div class="adm-shell">
+        <aside class="adm-side" aria-label="قائمة لوحة التحكم">
+            <a class="adm-brand" href="/admin/">
+                <img src="~/images/brand/logo-white-320.webp" width="320" height="95" alt="أضواء بيروت" />
+                <span>لوحة التحكم</span>
+            </a>
+            <nav class="adm-nav">
+                @foreach (var item in nav)
+                {
+                    <a asp-area="Admin" asp-controller="@item.Controller" asp-action="Index" aria-current="@(item.Controller == controller || (item.Controller == "Homepage" && controller == "Pages") ? "page" : null)">
+                        <svg class="icon"><use href="#@item.Icon" /></svg>@item.Label
+                    </a>
+                }
+            </nav>
+        </aside>
+        <div class="adm-main">
+            <header class="adm-top">
+                <div class="adm-top__who">
+                    <b>@User.Identity?.Name</b>
+                    @if (role is not null) { <span class="acc-badge">@StaffRoles.Label(role)</span> }
+                </div>
+                <div class="adm-top__links">
+                    <a href="/" target="_blank" rel="noopener">عرض المتجر</a>
+                    <form action="/account/logout/" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit">تسجيل الخروج</button>
+                    </form>
+                </div>
+            </header>
+            <main class="adm-content" id="main">
+                @if (flash is not null)
+                {
+                    <p class="adm-flash @(flashOk ? "" : "adm-flash--error")" role="status">@flash</p>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <script>
+        // Confirm destructive actions (forms still work without JavaScript).
+        document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+            f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

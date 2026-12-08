@@ -1,0 +1,22 @@
+@model (CategoryInput Input, int? Id)
+@{
+    var i = Model.Input;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<div class="adm-head">
+    <h1>@(Model.Id is null ? "فئة جديدة" : i.Name)</h1>
+    <a class="btn btn--ghost btn--small" href="/admin/categories/">كل الفئات</a>
+</div>
+<form class="adm-card adm-form" method="post" action="@(Model.Id is null ? "/admin/categories/new/" : $"/admin/categories/{Model.Id}/")">
+    @Html.AntiForgeryToken()
+    <div class="adm-form__row">
+        <label class="acc-field"><span>الاسم</span><input name="Name" value="@i.Name" maxlength="200" required /><span class="acc-error">@Err("Name")</span></label>
+        <label class="acc-field"><span>الرابط <small class="acc-field__hint">(فارغ = من الاسم)</small></span><input name="Slug" value="@i.Slug" maxlength="200" /><span class="acc-error">@Err("Slug")</span></label>
+    </div>
+    <label class="acc-field"><span>الوصف</span><textarea name="Description" rows="3">@i.Description</textarea></label>
+    <div class="adm-form__row">
+        <label class="acc-field"><span>الترتيب</span><input name="SortOrder" value="@i.SortOrder" inputmode="numeric" dir="ltr" /></label>
+        <label class="acc-check" style="align-self:end"><input type="checkbox" name="IsVisible" value="true" checked="@i.IsVisible" /><input type="hidden" name="IsVisible" value="false" />ظاهرة في المتجر</label>
+    </div>
+    <div class="adm-actions"><button class="btn" type="submit">حفظ</button></div>
+</form>

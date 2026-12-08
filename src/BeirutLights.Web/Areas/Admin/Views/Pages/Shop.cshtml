@@ -1,0 +1,97 @@
+@model ShopPagesEditModel
+@{
+    var shop = Model.Shop;
+    var product = Model.Product;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    void Text(string name, string label, string? value, string? hint = null, int max = 200, string? dir = null)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><input name="@name" value="@value" maxlength="@max" dir="@dir" /><span class="acc-error">@Err(name)</span></label>
+    }
+    void Area(string name, string label, string? value, string? hint = null, int rows = 2)
+    {
+        <label class="acc-field"><span>@label @if (hint is not null) {<small class="acc-field__hint">(@hint)</small>}</span><textarea name="@name" rows="@rows" maxlength="3000">@value</textarea><span class="acc-error">@Err(name)</span></label>
+    }
+    void Check(string name, bool value, string label)
+    {
+        <label class="acc-check adm-home__show"><input type="checkbox" name="@name" value="true" checked="@value" /><input type="hidden" name="@name" value="false" />@label</label>
+    }
+}
+<partial name="_PagesTabs" model="@("shop")" />
+<div asp-validation-summary="ModelOnly" class="acc-summary"></div>
+<p class="adm-muted">أسماء المنتجات وأسعارها وصورها ووصفها تُعدَّل من <a href="/admin/products/">المنتجات</a>، ووصف كل فئة (الذي يظهر أعلى صفحتها) من <a href="/admin/categories/">الفئات</a>.</p>
+
+<form class="adm-form" method="post" action="/admin/pages/shop/">
+    @Html.AntiForgeryToken()
+
+    <section class="adm-card adm-form">
+        <h2>صفحة المتجر</h2>
+        <div class="adm-form__row">
+            @{ Text("Shop.Title", "العنوان", shop.Title, "يظهر أيضًا في مسار التنقل", 80); }
+            @{ Text("Shop.AllLabel", "زر «كل الفئات»", shop.AllLabel, max: 30); }
+        </div>
+        @{ Area("Shop.Lead", "السطر تحت العنوان", shop.Lead, "فارغ = بدون؛ صفحات الفئات تعرض وصف الفئة إن وُجد"); }
+        @{ Area("Shop.MetaDescription", "وصف الصفحة لمحركات البحث", shop.MetaDescription, "يظهر في نتائج Google"); }
+        @{ Check("Shop.ShowSearch", shop.ShowSearch, "إظهار البحث والترتيب"); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>شريط إعلان فوق المنتجات</h2>
+        @{ Area("Shop.NoticeText", "النص", shop.NoticeText, "فارغ = إخفاء الشريط، مثل: توصيل مجاني للطلبات فوق ٢٠ دينار"); }
+        <div class="adm-form__row">
+            @{ Text("Shop.NoticeLinkLabel", "نص الزر", shop.NoticeLinkLabel, "فارغ = بدون زر", 40); }
+            @{ Text("Shop.NoticeLinkUrl", "رابط الزر", Uri.UnescapeDataString(shop.NoticeLinkUrl ?? ""), "مثل /product-category/عروض/", 300, "ltr"); }
+        </div>
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>عند عدم وجود نتائج</h2>
+        <div class="adm-form__row">
+            @{ Text("Shop.EmptyTitle", "العنوان", shop.EmptyTitle, max: 80); }
+            @{ Text("Shop.EmptyButtonLabel", "نص الزر", shop.EmptyButtonLabel, max: 40); }
+        </div>
+        @{ Area("Shop.EmptyText", "النص", shop.EmptyText); }
+    </section>
+
+    <section class="adm-card adm-form">
+        <h2>صفحة المنتج (لكل المنتجات)</h2>
+        <div class="adm-form__row">
+            @{ Text("Product.InStockLabel", "متوفر", product.InStockLabel, max: 40); }
+            @{ Text("Product.OutOfStockLabel", "غير متوفر", product.OutOfStockLabel, max: 40); }
+            @{ Text("Product.AddToCartLabel", "زر الإضافة إلى السلة", product.AddToCartLabel, max: 40); }
+        </div>
+        @{ Area("Product.BuyNote", "الملاحظة تحت الزر", product.BuyNote, "فارغ = بدون"); }
+        <div class="adm-form__row">
+            @{ Check("Product.ShowInquiry", product.ShowInquiry, "إظهار رقم الهاتف للاستفسار"); }
+            @{ Text("Product.InquiryLabel", "عنوان سطر الهاتف", product.InquiryLabel, max: 30); }
+        </div>
+        @for (var i = 0; i < product.Highlights.Count; i++)
+        {
+            var h = product.Highlights[i];
+            <fieldset class="adm-home__group">
+                <legend>ميزة @(i + 1) تحت الزر</legend>
+                <div class="adm-form__row">
+                    @{ Text($"Product.Highlights[{i}].Title", "العنوان", h.Title, "فارغ = إخفاء، مثل: توصيل لكل المملكة", 60); }
+                    @{ Text($"Product.Highlights[{i}].Text", "سطر صغير", h.Text, "اختياري", 120); }
+                </div>
+            </fieldset>
+        }
+        <div class="adm-form__row">
+            @{ Text("Product.DescriptionTitle", "عنوان قسم الوصف", product.DescriptionTitle, max: 40); }
+            @{ Text("Product.RelatedTitle", "عنوان المنتجات ذات الصلة", product.RelatedTitle, max: 60); }
+        </div>
+        <div class="adm-form__row">
+            @{ Check("Product.ShowRelated", product.ShowRelated, "إظهار المنتجات ذات الصلة"); }
+            <label class="acc-field"><span>عددها</span><input type="number" name="Product.RelatedCount" value="@product.RelatedCount" min="1" max="@ProductPageContent.MaxRelated" /><span class="acc-error">@Err("Product.RelatedCount")</span></label>
+        </div>
+    </section>
+
+    <div class="adm-actions adm-home__save">
+        <button class="btn" type="submit">حفظ المتجر وصفحة المنتج</button>
+        <a class="btn btn--ghost" href="/shop/" target="_blank" rel="noopener">عرض المتجر</a>
+    </div>
+</form>
+
+<form class="adm-home__reset" method="post" action="/admin/pages/shop/reset/" onsubmit="return confirm('إرجاع نصوص المتجر وصفحة المنتج إلى الأصل؟');">
+    @Html.AntiForgeryToken()
+    <button class="btn btn--ghost btn--small" type="submit">إرجاع المتجر وصفحة المنتج إلى الأصل</button>
+</form>

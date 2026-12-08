@@ -1,0 +1,32 @@
+@model List<CustomerListItem>
+<div class="adm-head">
+    <h1>العملاء</h1>
+    <div class="adm-head__actions"><a class="btn btn--ghost btn--small" href="/admin/customers/export.csv">تصدير CSV</a></div>
+</div>
+<div class="adm-card">
+    <form class="adm-toolbar" method="get" action="/admin/customers/">
+        <input type="search" name="q" value="@ViewData["Query"]" placeholder="الاسم، البريد أو الهاتف" aria-label="بحث في العملاء" />
+        <button class="btn btn--small" type="submit">بحث</button>
+    </form>
+</div>
+<div class="adm-card adm-table-wrap">
+    <table class="adm-table">
+        <thead><tr><th>العميل</th><th>الهاتف</th><th>التسجيل</th><th>الطلبات</th><th>المشتريات</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><a href="/admin/customers/@c.User.Id/">@(c.User.FullName ?? c.User.Email)</a><br /><small class="adm-muted">@c.User.Email</small></td>
+                    <td dir="ltr">@(c.User.PhoneNumber is { } p ? Jordan.FormatMobile(p) : "")</td>
+                    <td dir="ltr" class="adm-muted">@AdminText.D(c.User.CreatedAt)</td>
+                    <td>@c.Orders</td>
+                    <td class="num">@CommerceAccessor.M(c.Spent)</td>
+                    <td>
+                        @foreach (var r in c.Roles) { <span class="acc-badge">@StaffRoles.Label(r)</span> }
+                        @if (c.LockedOut) { <span class="acc-status acc-status--Cancelled">موقوف</span> }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

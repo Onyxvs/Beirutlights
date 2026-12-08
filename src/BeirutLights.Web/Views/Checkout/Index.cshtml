@@ -1,0 +1,207 @@
+@model CheckoutViewModel
+@inject IOptionsSnapshot<CommerceOptions> CommerceAccessor
+@inject PageContentStore Pages
+@{
+    ViewData["BodyClass"] = "page-checkout";
+    var input = Model.Input;
+    var s = Model.Summary;
+    var commerce = CommerceAccessor.Value;
+    var shipping = commerce.Shipping;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var usingSaved = input.AddressId is not null && Model.SavedAddresses.Any(a => a.Id == input.AddressId);
+    @* The new-address fields are hidden by checkout.js only, so they stay usable without JavaScript. *@
+    var feesJson = System.Text.Json.JsonSerializer.Serialize(Model.Governorates.ToDictionary(g => g, g => shipping.FeeFor(g)));
+    var afterDiscount = s.Subtotal.Amount - s.Discount.Amount;
+    var co = Pages.Load<CheckoutPageContent>(CheckoutPageContent.Key);
+    var cartTitle = Pages.Load<CartPageContent>(CartPageContent.Key).Title;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/js/checkout.js" asp-append-version="true" defer></script>
+}
+
+<div class="co-page">
+    <div class="wrap">
+        <nav class="breadcrumbs" aria-label="مسار التنقل">
+            <ol><li><a href="/">الرئيسية</a></li><li><a href="@Store.Cart">@cartTitle</a></li><li aria-current="page">@co.Title</li></ol>
+        </nav>
+        <h1 class="co-title">@co.Title</h1>
+
+        @if (Model.Problem is not null)
+        {
+            <p class="cart-flash cart-flash--warn co-problem" role="alert">@Model.Problem</p>
+        }
+
+        <form class="co-layout" asp-action="Place" method="post" novalidate data-checkout
+              data-fees="@feesJson" data-default-fee="@shipping.DefaultFee.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+              data-threshold="@(shipping.FreeShippingThreshold?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+              data-free-coupon="@((s.Coupon?.FreeShipping ?? false) ? "1" : "0")"
+              data-after-discount="@afterDiscount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+              data-prefix="@commerce.PricePrefix">
+            <input type="hidden" name="ExpectedTotal" value="@input.ExpectedTotal" data-expected-total />
+
+            <div class="co-main">
+                @if (!Model.SignedIn)
+                {
+                    <p class="co-signin">لديك حساب؟ <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="/checkout/">سجّل الدخول</a> لاستخدام عناوينك المحفوظة.</p>
+                }
+
+                @* 1 · Contact *@
+                <section class="acc-panel co-step" aria-labelledby="co-contact">
+                    <h2 id="co-contact"><span class="co-step__n">1</span>@co.ContactTitle</h2>
+                    <div class="acc-form">
+                        <label class="acc-field">
+                            <span>الاسم الكامل</span>
+                            <input name="FullName" value="@input.FullName" autocomplete="name" maxlength="150" required />
+                            <span class="acc-error">@Err("FullName")</span>
+                        </label>
+                        <div class="acc-form__row">
+                            <label class="acc-field">
+                                <span>رقم الهاتف</span>
+                                <input name="Phone" value="@input.Phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="07XXXXXXXX" required />
+                                <span class="acc-error">@Err("Phone")</span>
+                            </label>
+                            <label class="acc-field">
+                                <span>البريد الإلكتروني</span>
+                                <input name="Email" value="@input.Email" type="email" autocomplete="email" dir="ltr" required />
+                                <span class="acc-field__hint">نرسل إليه تأكيد الطلب.</span>
+                                <span class="acc-error">@Err("Email")</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                @* 2 · Delivery address *@
+                <section class="acc-panel co-step" aria-labelledby="co-address">
+                    <h2 id="co-address"><span class="co-step__n">2</span>@co.AddressTitle</h2>
+                    <div class="acc-form">
+                        @if (Model.SavedAddresses.Count > 0)
+                        {
+                            <div class="co-addresses" role="radiogroup" aria-label="عناويني">
+                                @foreach (var a in Model.SavedAddresses)
+                                {
+                                    <label class="co-address">
+                                        <input type="radio" name="AddressId" value="@a.Id" checked="@(input.AddressId == a.Id)" data-governorate="@a.Governorate" />
+                                        <span>
+                                            <b>@a.Label</b>
+                                            @a.RecipientName — <span dir="ltr">@Jordan.FormatMobile(a.Phone)</span><br />
+                                            @a.Governorate، @a.City، @a.Street@(a.Building is null ? "" : "، " + a.Building)
+                                        </span>
+                                    </label>
+                                }
+                                <label class="co-address">
+                                    <input type="radio" name="AddressId" value="" checked="@(!usingSaved)" data-new-address />
+                                    <span><b>عنوان جديد</b></span>
+                                </label>
+                            </div>
+                        }
+                        <span class="acc-error">@Err("AddressId")</span>
+                        <div class="co-new-address" data-new-address-fields>
+                            <div class="acc-form__row">
+                                <label class="acc-field">
+                                    <span>المحافظة</span>
+                                    <select name="Governorate" data-governorate-select>
+                                        <option value="" selected="@(string.IsNullOrEmpty(input.Governorate))">اختر المحافظة</option>
+                                        @foreach (var g in Model.Governorates)
+                                        {
+                                            <option value="@g" selected="@(g == input.Governorate)">@g</option>
+                                        }
+                                    </select>
+                                    <span class="acc-error">@Err("Governorate")</span>
+                                </label>
+                                <label class="acc-field">
+                                    <span>المدينة / المنطقة</span>
+                                    <input name="City" value="@input.City" maxlength="100" placeholder="مثل: خلدا، الصويفية" />
+                                    <span class="acc-error">@Err("City")</span>
+                                </label>
+                            </div>
+                            <div class="acc-form__row">
+                                <label class="acc-field">
+                                    <span>الشارع</span>
+                                    <input name="Street" value="@input.Street" maxlength="200" autocomplete="address-line1" />
+                                    <span class="acc-error">@Err("Street")</span>
+                                </label>
+                                <label class="acc-field">
+                                    <span>رقم البناية / الطابق <small class="acc-field__hint">(اختياري)</small></span>
+                                    <input name="Building" value="@input.Building" maxlength="100" autocomplete="address-line2" />
+                                </label>
+                            </div>
+                            <label class="acc-field">
+                                <span>تفاصيل إضافية <small class="acc-field__hint">(اختياري: معلم قريب، رقم الشقة…)</small></span>
+                                <input name="AddressDetails" value="@input.AddressDetails" maxlength="500" />
+                            </label>
+                            @if (Model.SignedIn)
+                            {
+                                <label class="acc-check">
+                                    <input type="checkbox" name="SaveAddress" value="true" checked="@input.SaveAddress" />
+                                    <input type="hidden" name="SaveAddress" value="false" />
+                                    احفظ هذا العنوان في حسابي
+                                </label>
+                            }
+                        </div>
+                    </div>
+                </section>
+
+                @* 3 · Payment *@
+                <section class="acc-panel co-step" aria-labelledby="co-payment">
+                    <h2 id="co-payment"><span class="co-step__n">3</span>@co.PaymentTitle</h2>
+                    <div class="acc-form">
+                        <label class="co-payment">
+                            <input type="radio" name="PaymentMethod" value="cod" checked />
+                            <span><b>@co.CodTitle</b>@co.CodText</span>
+                        </label>
+                        <span class="acc-error">@Err("PaymentMethod")</span>
+                        <label class="acc-field">
+                            <span>ملاحظات على الطلب <small class="acc-field__hint">(اختياري)</small></span>
+                            <textarea name="Note" maxlength="1000" placeholder="@co.NotePlaceholder">@input.Note</textarea>
+                            <span class="acc-error">@Err("Note")</span>
+                        </label>
+                    </div>
+                </section>
+            </div>
+
+            @* Order summary *@
+            <aside class="cart-summary co-summary" aria-label="ملخص الطلب">
+                <h2>ملخص الطلب</h2>
+                <ul class="co-items">
+                    @foreach (var line in s.Lines)
+                    {
+                        <li>
+                            <span class="co-items__media">
+                                @if (line.ImageUrl is not null) { <img src="@line.ImageUrl" width="56" height="56" alt="" loading="lazy" /> }
+                                <span class="co-items__qty">@line.Quantity</span>
+                            </span>
+                            <span class="co-items__name">@line.Name</span>
+                            <span class="co-items__total">@line.LineTotal.Display</span>
+                        </li>
+                    }
+                </ul>
+                <dl class="cart-totals">
+                    <div><dt>المجموع الفرعي</dt><dd>@s.Subtotal.Display</dd></div>
+                    @if (s.Discount.Amount > 0)
+                    {
+                        <div class="cart-totals__discount"><dt>الخصم (<span dir="ltr">@s.Coupon?.Code</span>)</dt><dd>− @s.Discount.Display</dd></div>
+                    }
+                    <div>
+                        <dt>التوصيل</dt>
+                        <dd data-shipping>
+                            @if (s.Shipping is null) { <span class="cart-totals__hint">اختر المحافظة</span> }
+                            else if (s.Shipping.Amount == 0) { <span class="cart-totals__free">مجاني</span> }
+                            else { @s.Shipping.Display }
+                        </dd>
+                    </div>
+                    <div class="cart-totals__total"><dt>الإجمالي</dt><dd data-total>@s.Total.Display</dd></div>
+                </dl>
+                <button class="btn co-place" type="submit" data-place>@co.PlaceLabel</button>
+                @if (!string.IsNullOrWhiteSpace(co.PlaceNote))
+                {
+                    <p class="cart-note">@co.PlaceNote</p>
+                }
+                <a class="acc-link" href="@Store.Cart">تعديل السلة</a>
+            </aside>
+        </form>
+    </div>
+</div>

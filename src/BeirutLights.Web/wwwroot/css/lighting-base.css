@@ -660,8 +660,8 @@ main { display: block; outline: none; }
 .spec-list a:hover { color: var(--accent-text); }
 
 .product-desc { max-width: 52em; margin-top: clamp(48px, 7vw, 96px); display: grid; gap: 14px; line-height: 2; }
-.related { margin-top: clamp(56px, 8vw, 110px); display: grid; gap: 28px; }
-.related .product-grid { padding-inline: 0; }
+.related { margin-top: clamp(56px, 8vw, 110px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.related .product-grid { padding-inline: 0; width: 100%; } /* auto margins would otherwise shrink it to one long row */
 
 /* About / contact */
 .prose-page, .contact-page {

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BeirutLights.Web.Controllers;
 
-public class ShopController(ICatalogService catalog) : Controller
+public class ShopController(ICatalogService catalog, PageContentStore pages) : Controller
 {
     /// <summary>Sort keys mirror WooCommerce's <c>orderby</c> values so existing URLs keep their meaning.</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> SortOptions =
@@ -55,17 +55,19 @@ public class ShopController(ICatalogService catalog) : Controller
             _ => results
         };
 
-        var title = category is null ? "المنتجات" : category.Name;
+        var page = pages.Load<ShopPageContent>(ShopPageContent.Key);
+        var title = category is null ? page.Title : category.Name;
         ViewData["Seo"] = new SeoMeta(
             string.IsNullOrEmpty(query)
                 ? $"{title} – أضواء بيروت لصناعة المناديل الورقية الفاخرة"
                 : $"نتائج البحث عن “{query}” – أضواء بيروت",
             category?.Description ?? (category is null
-                ? "تسوّق مناديل الوجه، رول المطبخ والتواليت رول من أضواء بيروت: ماستر، فيروز، مونتروزا، مسايا، العراقة وفريز."
+                ? (string.IsNullOrWhiteSpace(page.MetaDescription) ? page.Lead ?? page.Title : page.MetaDescription)
                 : $"تسوّق {category.Name} من أضواء بيروت لصناعة المناديل الورقية الفاخرة."),
             category is null ? "/shop/" : $"/product-category/{Uri.EscapeDataString(category.Slug)}/",
             NoIndex: !string.IsNullOrEmpty(query));
 
+        ViewData["ShopPage"] = page;
         return View("Index", new ShopViewModel(results.ToList(), data.Categories.Where(c => c.Count > 0).ToList(), category, query, sort, scoped.Count));
     }
 }

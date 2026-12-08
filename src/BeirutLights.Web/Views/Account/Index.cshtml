@@ -1,0 +1,75 @@
+@model AccountOverviewModel
+@inject IOptions<CommerceOptions> CommerceAccessor
+@inject PageContentStore Pages
+@{
+    var ac = Pages.Load<AccountPageContent>(AccountPageContent.Key);
+    Layout = "_DashboardLayout";
+    var firstName = (Model.User.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+    var a = Model.DefaultAddress;
+}
+
+<div class="acc-main__head">
+    <h1>@ac.Greeting @firstName</h1>
+    <a class="btn btn--small" href="@SiteUrls.Shop">@ac.ShopButtonLabel<svg class="icon"><use href="#i-arrow" /></svg></a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(ac.Notice))
+{
+    <p class="acc-notice"><span class="ic-tile ic-tile--xs tone-amber" aria-hidden="true"><svg class="icon"><use href="#i-bell" /></svg></span>@ac.Notice</p>
+}
+
+<div class="acc-tiles">
+    <a class="acc-tile" asp-controller="AccountOrders" asp-action="Index">
+        <span class="acc-tile__ic ic-tile ic-tile--sm tone-blue"><svg class="icon"><use href="#i-bag" /></svg></span>
+        <b>طلباتي</b>
+        <span>@(Model.OrderCount == 0 ? "لا توجد طلبات بعد" : Model.OrderCount == 1 ? "طلب واحد" : $"{Model.OrderCount} طلبات")</span>
+    </a>
+    <a class="acc-tile" asp-controller="Wishlist" asp-action="Index">
+        <span class="acc-tile__ic ic-tile ic-tile--sm tone-rose"><svg class="icon"><use href="#i-heart" /></svg></span>
+        <b>@ac.WishlistTitle</b>
+        <span>@(Model.WishlistCount == 0 ? "احفظ منتجاتك المفضلة" : $"{Model.WishlistCount} منتجات محفوظة")</span>
+    </a>
+    <a class="acc-tile" asp-action="Addresses">
+        <span class="acc-tile__ic ic-tile ic-tile--sm tone-teal"><svg class="icon"><use href="#i-pin" /></svg></span>
+        <b>عناويني</b>
+        <span>@(Model.AddressCount == 0 ? "أضف عنوان التوصيل" : Model.AddressCount == 1 ? "عنوان واحد محفوظ" : $"{Model.AddressCount} عناوين محفوظة")</span>
+    </a>
+</div>
+
+@if (Model.RecentOrders.Count > 0)
+{
+    <section class="acc-panel" aria-labelledby="recent-orders">
+        <h2 id="recent-orders">آخر الطلبات</h2>
+        <div class="acc-orders">
+            @foreach (var o in Model.RecentOrders)
+            {
+                <a class="acc-order" href="/orders/@o.Number/">
+                    <div>
+                        <p><span class="acc-order__no" dir="ltr">@o.Number</span> <span class="acc-status acc-status--@o.Status">@NotificationService.StatusLabel(o.Status)</span></p>
+                        <p class="acc-order__meta" dir="ltr">@o.CreatedAt.ToStore().ToString("yyyy/MM/dd")</p>
+                    </div>
+                    <p class="acc-order__total">@(new Money(o.Total, CommerceAccessor.Value.PricePrefix, CommerceAccessor.Value.PriceSuffix, o.Currency).Display)</p>
+                </a>
+            }
+        </div>
+        @if (Model.OrderCount > Model.RecentOrders.Count)
+        {
+            <p style="margin-top:12px"><a class="acc-link" asp-controller="AccountOrders" asp-action="Index">كل الطلبات (@Model.OrderCount)</a></p>
+        }
+    </section>
+}
+
+<section class="acc-panel" aria-labelledby="default-address">
+    <h2 id="default-address">عنوان التوصيل الافتراضي</h2>
+    @if (a is null)
+    {
+        <p>لم تضف أي عنوان بعد. أضف عنوانك ليكون جاهزًا عند الطلب.</p>
+        <p style="margin-top:14px"><a class="btn btn--small" asp-action="NewAddress"><svg class="icon"><use href="#i-plus" /></svg>إضافة عنوان</a></p>
+    }
+    else
+    {
+        <p><b>@a.Label</b> — @a.RecipientName، <span dir="ltr">@Jordan.FormatMobile(a.Phone)</span></p>
+        <p>@a.Governorate، @a.City، @a.Street@(a.Building is null ? "" : "، " + a.Building)</p>
+        <p style="margin-top:12px"><a class="acc-link" asp-action="Addresses">إدارة العناوين</a></p>
+    }
+</section>

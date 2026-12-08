@@ -5,9 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BeirutLights.Web.Controllers;
 
-public class HomeController(ICatalogService catalog) : Controller
+public class HomeController(ICatalogService catalog, HomeContentStore homeContent, PageContentStore pages) : Controller
 {
-    private const int FeaturedCount = 8;
+    private const int FeaturedCount = 6;   // the live homepage shows six products
+    private const string OffersSlug = "عروض";
 
     [HttpGet("/")]
     public async Task<IActionResult> Index([FromQuery(Name = "s")] string? search, CancellationToken ct)
@@ -34,20 +35,31 @@ public class HomeController(ICatalogService catalog) : Controller
             .ThenByDescending(t => t.Category.Count)
             .ToList();
 
-        var featured = data.Products
-            .Where(p => p.InStock && p.MainImage is not null)
-            .Take(FeaturedCount)
-            .ToList();
+        // Bundles block: the real products of the store's offers category.
+        static bool IsOffer(Product p) => p.Categories.Any(c => CatalogService.NormalizeSlug(c.Slug) == CatalogService.NormalizeSlug(OffersSlug));
+        var content = homeContent.Load();
+        // Products picked in the admin, in the chosen order; otherwise the automatic choice.
+        List<Product> Picked(List<int> picks) => [.. picks.Select(id => byId.GetValueOrDefault(id)).OfType<Product>()];
+        var offers = content.Bundles.ProductIds.Count > 0
+            ? Picked(content.Bundles.ProductIds)
+            : data.Products.Where(p => IsOffer(p) && p.MainImage is not null).Take(4).ToList();
+
+        var featured = content.Products.ProductIds.Count > 0
+            ? Picked(content.Products.ProductIds)
+            : data.Products
+                .Where(p => p.InStock && p.MainImage is not null && !IsOffer(p))
+                .Take(FeaturedCount)
+                .ToList();
 
         byId.TryGetValue(SceneArt.EnvironmentProductId, out var envProduct);
-        byId.TryGetValue(SceneArt.Promo.ProductId, out var promoProduct);
+        var promoProduct = content.Hero.FeaturedProductId is { } promoId ? byId.GetValueOrDefault(promoId) : null;
 
         ViewData["Seo"] = new SeoMeta(
             "أضواء بيروت | مناديل ورقية فاخرة – Beirut Lights Luxurious Paper Tissues",
             "أضواء بيروت لصناعة المناديل الورقية الفاخرة في الأردن: مناديل وجه، رول مطبخ وتواليت رول بنعومة فائقة وامتصاص فعّال. تسوّق ماستر، فيروز، مونتروزا، مسايا، العراقة وفريز.",
             "/");
 
-        return View(new HomeViewModel(hero, transformation, categories, featured, envProduct, SceneArt.Environments, data.Products.Count, promoProduct));
+        return View(new HomeViewModel(hero, transformation, categories, featured, envProduct, SceneArt.Environments, data.Products.Count, promoProduct, offers, content));
     }
 
     [HttpGet("/about-us")]
@@ -57,7 +69,7 @@ public class HomeController(ICatalogService catalog) : Controller
             "من نحن – أضواء بيروت لصناعة المناديل الورقية الفاخرة",
             "شركة أضواء بيروت لصناعة منتجات الورق الصحي: مناديل ورقية عالية الجودة بنعومة فائقة وامتصاص فعّال، مع سرعة في تجهيز وتسليم الطلبات.",
             "/about-us/");
-        return View();
+        return View(pages.Load<AboutPageContent>(AboutPageContent.Key));
     }
 
     [HttpGet("/contact")]
@@ -67,7 +79,7 @@ public class HomeController(ICatalogService catalog) : Controller
             "تواصل معنا – أضواء بيروت لصناعة المناديل الورقية الفاخرة",
             "تواصل مع أضواء بيروت للمبيعات والدعم: الهاتف، البريد الإلكتروني، والعنوان في مدينة سحاب الصناعية – عمّان، الأردن.",
             "/contact/");
-        return View();
+        return View(pages.Load<ContactPageContent>(ContactPageContent.Key));
     }
 
     [Route("/error/{code:int?}")]
